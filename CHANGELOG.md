@@ -6,16 +6,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
-### Ajouté
-
-- **Gestionnaire de fichiers** : nouvelle entrée « Fichiers » dans le menu de chaque app (opérateurs). Parcourez les volumes de l'app (`/srv/hivora/<app>/`), modifiez un fichier texte dans l'éditeur, envoyez plusieurs fichiers d'un coup (bouton ou glisser-déposer), créez des dossiers, renommez, supprimez, téléchargez un fichier ou un dossier entier (.zip). Chaque changement est une tâche journalisée, qui ne croise jamais un déploiement. Les fichiers prennent le propriétaire du dossier où ils arrivent ; un fichier remplacé garde ses droits. Les volumes eux-mêmes ne peuvent être ni renommés ni supprimés. Après un changement, un bouton propose de redémarrer l'app.
-- **Fichiers envoyés à la création** : quand le modèle le prévoit, le formulaire de création prend des fichiers, placés dans le volume de l'app avant son premier démarrage. Un fichier refusé (type non accepté, archive illisible) l'est avant que rien ne soit créé.
-
-### Modifié
-
-- **Versions figées** : un modèle ne propose plus de version « LATEST » qui changerait toute seule au redémarrage ; la version la plus récente est présélectionnée et reste celle choisie. Une app déjà créée ainsi continue de tourner ; à la prochaine modification de ses réglages, choisissez sa version.
-
-## [0.6.0]
+## [0.6.0] - 2026-12-01
 
 ### Ajouté
 
@@ -23,6 +14,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - **VPN de labo et élèves** : liste de la classe, répartition automatique sur les labs, chaque élève ne joint que l'IP de ses labs (filtré par le serveur, pas seulement par sa configuration), export zip pour la classe (une configuration WireGuard et une fiche par élève), désactivation du VPN.
 - **Mon compose** : déployez votre propre fichier docker compose depuis le menu Applications (ou, dans Cybersécurité, comme cible personnalisée de la zone Labo). Hivora le vérifie, y ajoute le nom du projet, ses labels et des IP fixes, puis le gère comme une autre app. Réservé aux administrateurs.
 - **Modules annexes** : la page Système montre si les jeux et le module Cybersécurité sont activés, avec la commande à lancer sur la machine pour les activer ou les couper.
+- **Gestionnaire de fichiers** : nouvelle entrée « Fichiers » dans le menu de chaque app (opérateurs). Parcourez les volumes de l'app (`/srv/hivora/<app>/`), modifiez un fichier texte dans l'éditeur, envoyez plusieurs fichiers d'un coup (bouton ou glisser-déposer), créez des dossiers, renommez, supprimez, téléchargez un fichier ou un dossier entier (.zip). Chaque changement est une tâche journalisée, qui ne croise jamais un déploiement. Les fichiers prennent le propriétaire du dossier où ils arrivent ; un fichier remplacé garde ses droits. Les volumes eux-mêmes ne peuvent être ni renommés ni supprimés. Après un changement, un bouton propose de redémarrer l'app.
+- **Fichiers envoyés à la création** : quand le modèle le prévoit, le formulaire de création prend des fichiers, placés dans le volume de l'app avant son premier démarrage. Un fichier refusé (type non accepté, archive illisible) l'est avant que rien ne soit créé.
 
 ### Modifié
 
@@ -31,6 +24,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - **Labs plus lisibles** : chaque cible vulhub porte le nom de son produit (« 1Panel », « Apache OFBiz »…) et, en dessous, la faille en clair (« Injection SQL, compte requis », « Désérialisation non sûre → exécution de code ») ; le titre d'origine reste affiché en petit. Nouveau filtre « Type de faille », familles traduites, plus de difficulté « moyenne » inventée.
 - Les fenêtres du panel s'ouvrent directement au centre de l'écran, sans glisser depuis le coin.
 - **Nouvel emplacement** : le dépôt est maintenant `hivora-suite/hivora-panel`, l'image `ghcr.io/hivora-suite/hivora-panel`. Depuis une version 0.5.3 ou antérieure, relancez une fois l'installeur : il passe seul à la nouvelle image ; le bouton « Mettre à jour » de ces versions ne la trouve pas.
+- **Versions figées** : un modèle ne propose plus de version « LATEST » qui changerait toute seule au redémarrage ; la version la plus récente est présélectionnée et reste celle choisie. Une app déjà créée ainsi continue de tourner ; à la prochaine modification de ses réglages, choisissez sa version.
 
 ### Corrigé
 
