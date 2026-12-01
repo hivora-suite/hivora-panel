@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useSession } from "@/components/app-shell";
 import { CodeEditor } from "@/components/code-editor";
@@ -305,6 +305,11 @@ function DynamicSelect({
   // The current value stays selectable even if the list does not offer it (yet).
   const options = data ?? [];
   const known = options.some((o) => o.value === value);
+  // No value yet (a required choice without default): the first one, e.g. the newest version.
+  const first = options[0]?.value;
+  useEffect(() => {
+    if (!value && first) onChange(first);
+  }, [value, first, onChange]);
   return (
     <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} className="font-mono">
       {!known && value && <option value={value}>{value}</option>}

@@ -30,6 +30,11 @@ plan_router = APIRouter()
 router = APIRouter()
 
 
+class StagedIn(BaseModel):
+    token: str = Field(pattern=r"^[0-9a-f]{32}$")
+    name: str = Field(max_length=255)
+
+
 class DeployIn(BaseModel):
     template: str
     name: str = Field(max_length=100)
@@ -41,6 +46,8 @@ class DeployIn(BaseModel):
     access: Literal["public", "lan"] | None = None
     # A VPN deployed for these zones (zone dialog, "new VPN"): linked once deployed.
     vpn_zones: list[str] = Field(default=[], max_length=50)
+    # Files sent beforehand (POST /apps/uploads), placed before the first start.
+    uploads: list[StagedIn] = Field(default=[], max_length=500)
 
 
 def to_request(body: DeployIn) -> DeployRequest:
@@ -51,6 +58,7 @@ def to_request(body: DeployIn) -> DeployRequest:
         slug=body.slug,
         zone=body.zone,
         access=body.access,
+        uploads=[(u.token, u.name) for u in body.uploads],
     )
 
 

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FormUploads, filesReady, matchingUpload, uploadKey, type FormFile, type UploadDef } from "@/features/deploy/form-uploads";
 import { GeneratedForm, initialValues, type FieldDef, type Values } from "@/features/deploy/generated-form";
 import { ApiError, type Plan } from "@/lib/api/client";
 import { useApp, useDeploy, usePlan, useTemplate, useZones } from "@/lib/api/hooks";
@@ -47,6 +48,13 @@ function Deploy() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [result, setResult] = useState<{ appId: number; jobId: number } | null>(null);
   const [finished, setFinished] = useState<string | null>(null);
+  // Files sent with the form (e.g. mods), placed before the first start.
+  const [files, setFiles] = useState<FormFile[]>([]);
+  const uploadDef = matchingUpload(template?.uploads as UploadDef[] | undefined, values);
+  const sent = uploadDef ? files.filter((f) => f.staged) : [];
+  const ready = filesReady(uploadDef, files);
+  const offeredUpload = uploadKey(uploadDef);
+  useEffect(() => setFiles([]), [offeredUpload]); // another server type: its files start over
 
   // The zone the template suggests (e.g. Administration for a VPN), when it exists, or the
   // zone this VPN is deployed for (zone dialog); a zone a VPN reaches only goes with
@@ -91,6 +99,7 @@ function Deploy() {
     zone: zone || null,
     access: chosen && chosen !== template?.default_access ? chosen : null,
     vpn_zones: vpnFor ? [vpnFor] : [],
+    uploads: sent.map((f) => ({ token: f.staged!.token, name: f.name })),
   });
   const setValue = (id: string, value: unknown) => setValues((v) => ({ ...v, [id]: value }));
   const review = () =>
@@ -171,6 +180,7 @@ function Deploy() {
             )}
           </div>
           <GeneratedForm fields={basic} values={values} errors={fieldErrors} onChange={setValue} appName={name} />
+          {uploadDef && <FormUploads def={uploadDef} files={files} setFiles={setFiles} />}
           {advancedFields.length > 0 && (
             <details open={advanced || advancedFields.some((f) => fieldErrors[f.id])}>
               <summary className="surface rounded-lg border px-4 py-3 text-sm font-medium transition-shadow duration-200 hover:shadow-md">
@@ -188,9 +198,10 @@ function Deploy() {
             </details>
           )}
           {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
-          <Button className="justify-self-start" onClick={review} loading={planMutation.isPending} disabled={planMutation.isPending || (access === "vpn" && !zone)}>
+          <Button className="justify-self-start" onClick={review} loading={planMutation.isPending} disabled={planMutation.isPending || (access === "vpn" && !zone) || !ready}>
             {t("deploy.preview")}
           </Button>
+          {!ready && <p className="text-xs text-muted-foreground">{t("deploy.uploads.notReady")}</p>}
         </div>
       )}
 
@@ -241,6 +252,16 @@ function Deploy() {
                   <ul className="grid gap-1 font-mono text-xs">
                     {plan.volumes.map((v) => (
                       <li key={v}>{v}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {sent.length > 0 && uploadDef && (
+                <div>
+                  <h4 className="mb-2 text-sm font-medium">{t("deploy.uploads.review", { n: sent.length, path: `${uploadDef.volume}/${uploadDef.path}` })}</h4>
+                  <ul className="grid gap-1 font-mono text-xs">
+                    {sent.map((f) => (
+                      <li key={f.id}>{f.name}</li>
                     ))}
                   </ul>
                 </div>

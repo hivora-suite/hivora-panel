@@ -44,6 +44,9 @@ class TemplateDetail(TemplateSummary):
     # Where its ports are published by default: "public" (one on the Internet), "lan", or
     # None (nothing published, or a VPN server: its own port, nothing to choose).
     default_access: Literal["public", "lan"] | None
+    # Files the form takes before the first start (game.uploads): the first one whose
+    # ``when`` matches the form is offered.
+    uploads: list[dict[str, Any]] = []
 
 
 def icon_url(rt: Runtime, slug: str) -> str | None:
@@ -97,6 +100,7 @@ async def get_template(slug: str, _: Viewer, rt: RuntimeDep) -> TemplateDetail:
         form=form,
         services=list(t.services), manifest=entry.manifest, default_zone=t.defaults.zone,
         default_access=default_access(t),
+        uploads=[u.model_dump(mode="json") for u in t.game.uploads] if t.game else [],
     )  # fmt: skip
 
 

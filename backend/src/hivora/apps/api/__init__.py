@@ -8,7 +8,7 @@ here, since FastAPI refuses an empty path in an included router.
 
 from fastapi import APIRouter
 
-from hivora.apps.api import adoption, compose_edit, deploy, lifecycle, queries, revisions
+from hivora.apps.api import adoption, compose_edit, deploy, files, lifecycle, queries, revisions
 from hivora.apps.api.common import (  # re-exported: imported from here by pyapps and backups
     DeployOut as DeployOut,
 )
@@ -54,3 +54,6 @@ router.include_router(revisions.router)
 
 
 router.include_router(compose_edit.router)
+
+
+router.include_router(files.router)

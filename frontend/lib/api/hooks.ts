@@ -47,6 +47,7 @@ export const keys = {
   topology: ["topology"] as const,
   vpn: (id: number) => ["vpn", id] as const,
   game: (id: number) => ["game", id] as const,
+  files: (id: number) => ["files", id] as const, // an app's file manager
   templates: ["templates"] as const,
   template: (slug: string) => ["templates", slug] as const,
   jobs: ["jobs"] as const,
@@ -72,6 +73,9 @@ function cachedAppIds(qc: QueryClient, slug: string): number[] {
 export function invalidateAppPanels(qc: QueryClient, id: number) {
   void qc.invalidateQueries({ queryKey: keys.vpn(id) });
   void qc.invalidateQueries({ queryKey: keys.game(id) });
+  void qc.invalidateQueries({ queryKey: keys.files(id) });
+  // The file manager's editor (the sites' one, on /apps/{id}/files/content).
+  void qc.invalidateQueries({ queryKey: [...keys.siteFiles, `/apps/${id}`] });
 }
 
 /** The app `slug` changed state or a job of it ended: the topology and that app's panels
@@ -81,6 +85,7 @@ export function invalidateAppViews(qc: QueryClient, slug: string | undefined) {
   if (slug === undefined) {
     void qc.invalidateQueries({ queryKey: ["vpn"] });
     void qc.invalidateQueries({ queryKey: ["game"] });
+    void qc.invalidateQueries({ queryKey: ["files"] });
     return;
   }
   for (const id of cachedAppIds(qc, slug)) invalidateAppPanels(qc, id);

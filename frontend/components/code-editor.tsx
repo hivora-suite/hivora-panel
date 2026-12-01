@@ -27,6 +27,7 @@ export function languageOfPath(path: string): CodeLanguage {
   const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
   const known: Record<string, CodeLanguage> = {
     html: "html", htm: "html", css: "css", js: "js", mjs: "js", yaml: "yaml", yml: "yaml", properties: "properties",
+    json: "js", json5: "js", mcmeta: "js", toml: "properties", cfg: "properties", ini: "properties", conf: "properties",
   };
   return known[ext] ?? "text";
 }

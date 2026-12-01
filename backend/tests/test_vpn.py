@@ -275,7 +275,7 @@ def test_vpn_local_dns_names(client: Any) -> None:
 
     # A game on another port: the name alone gives it to the client (SRV).
     body = {"template": "minecraft", "name": "survie", "zone": "jeux",
-            "inputs": {"eula": True, "game_port": 25570}}  # fmt: skip
+            "inputs": {"eula": True, "version": "1.21.1", "game_port": 25570}}  # fmt: skip
     game = client.post(f"{API}/apps", json=body)
     assert wait_job(client, game.json()["job"]["id"])["status"] == "succeeded"
     assert (
@@ -288,7 +288,8 @@ def test_vpn_local_dns_names(client: Any) -> None:
     # Its port changes: the name follows (the DNS is rewritten after the deploy).
     game_id = game.json()["app"]["id"]
     moved = client.put(
-        f"{API}/apps/{game_id}/settings", json={"inputs": {"eula": True, "game_port": 25571}}
+        f"{API}/apps/{game_id}/settings",
+        json={"inputs": {"eula": True, "version": "1.21.1", "game_port": 25571}},
     )
     assert wait_job(client, moved.json()["id"])["status"] == "succeeded"
     for _ in range(50):

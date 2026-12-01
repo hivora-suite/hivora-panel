@@ -1925,6 +1925,15 @@
             "title": "Template",
             "type": "string"
           },
+          "uploads": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StagedIn"
+            },
+            "maxItems": 500,
+            "title": "Uploads",
+            "type": "array"
+          },
           "vpn_zones": {
             "default": [],
             "items": {
@@ -2397,6 +2406,52 @@
         "title": "EnabledIn",
         "type": "object"
       },
+      "EntryOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "dir",
+              "file",
+              "link",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "loader": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loader"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "size",
+          "modified",
+          "loader"
+        ],
+        "title": "EntryOut",
+        "type": "object"
+      },
       "EnvIO": {
         "properties": {
           "key": {
@@ -2510,6 +2565,32 @@
           "target"
         ],
         "title": "ExtraVolume",
+        "type": "object"
+      },
+      "FolderOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "entries",
+          "truncated"
+        ],
+        "title": "FolderOut",
         "type": "object"
       },
       "GameCapsOut": {
@@ -3227,7 +3308,8 @@
           "self_update",
           "host_upgrade",
           "host_reboot",
-          "vpn_web"
+          "vpn_web",
+          "app_files"
         ],
         "title": "JobKind",
         "type": "string"
@@ -3772,6 +3854,26 @@
         "title": "MountIO",
         "type": "object"
       },
+      "MoveIn": {
+        "properties": {
+          "path": {
+            "maxLength": 1024,
+            "title": "Path",
+            "type": "string"
+          },
+          "to": {
+            "maxLength": 1024,
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "to"
+        ],
+        "title": "MoveIn",
+        "type": "object"
+      },
       "NetworkMode": {
         "enum": [
           "none",
@@ -3999,6 +4101,20 @@
           "new"
         ],
         "title": "PasswordIn",
+        "type": "object"
+      },
+      "PathIn": {
+        "properties": {
+          "path": {
+            "maxLength": 1024,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "PathIn",
         "type": "object"
       },
       "PlanOut": {
@@ -5903,6 +6019,61 @@
         "title": "SiteToggleIn",
         "type": "object"
       },
+      "StagedIn": {
+        "properties": {
+          "name": {
+            "maxLength": 255,
+            "title": "Name",
+            "type": "string"
+          },
+          "token": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "name"
+        ],
+        "title": "StagedIn",
+        "type": "object"
+      },
+      "StagedOut": {
+        "properties": {
+          "loader": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loader"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "name",
+          "size",
+          "loader"
+        ],
+        "title": "StagedOut",
+        "type": "object"
+      },
       "StartupApp": {
         "properties": {
           "id": {
@@ -6745,6 +6916,15 @@
             "title": "Tags",
             "type": "array"
           },
+          "uploads": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Uploads",
+            "type": "array"
+          },
           "verified": {
             "title": "Verified",
             "type": "boolean"
@@ -6889,6 +7069,66 @@
           "temporary"
         ],
         "title": "TemporaryPasswordIn",
+        "type": "object"
+      },
+      "TextFileIn": {
+        "properties": {
+          "base_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Sha256"
+          },
+          "content": {
+            "maxLength": 1048576,
+            "title": "Content",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 1024,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "title": "TextFileIn",
+        "type": "object"
+      },
+      "TextFileOut": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "content",
+          "sha256",
+          "size"
+        ],
+        "title": "TextFileOut",
         "type": "object"
       },
       "TotpEnrollOut": {
@@ -8337,7 +8577,7 @@
   },
   "info": {
     "title": "Hivora",
-    "version": "0.5.3"
+    "version": "0.6.0-rc.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9168,6 +9408,51 @@
         ]
       }
     },
+    "/api/v1/apps/uploads": {
+      "post": {
+        "description": "A file for a deploy form (raw body), kept until that deploy: a day at most.",
+        "operationId": "stage_upload_api_v1_apps_uploads_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StagedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stage Upload",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      }
+    },
     "/api/v1/apps/{app_id}": {
       "delete": {
         "description": "Data is kept unless ``remove_data=true`` is passed explicitly.",
@@ -9687,6 +9972,452 @@
         "summary": "Plan Compose",
         "tags": [
           "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/files": {
+      "delete": {
+        "operationId": "remove_api_v1_apps__app_id__files_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      },
+      "get": {
+        "operationId": "list_folder_api_v1_apps__app_id__files_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Folder",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/files/content": {
+      "get": {
+        "operationId": "read_file_api_v1_apps__app_id__files_content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextFileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read File",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      },
+      "put": {
+        "description": "``base_sha256``: the file as read (refused if it changed since); null creates it.",
+        "operationId": "write_file_api_v1_apps__app_id__files_content_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextFileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write File",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/files/download": {
+      "get": {
+        "description": "A file as is, a folder as a .zip streamed on the fly.",
+        "operationId": "download_api_v1_apps__app_id__files_download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/files/folder": {
+      "post": {
+        "operationId": "make_folder_api_v1_apps__app_id__files_folder_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PathIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Folder",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/files/move": {
+      "post": {
+        "operationId": "move_api_v1_apps__app_id__files_move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move",
+        "tags": [
+          "apps",
+          "files"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/files/upload": {
+      "post": {
+        "description": "Raw file body, streamed to disk (10 GB max), moved into place by the job.",
+        "operationId": "upload_file_api_v1_apps__app_id__files_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "folder",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1024,
+              "title": "Folder",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overwrite",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overwrite",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload File",
+        "tags": [
+          "apps",
+          "files"
         ]
       }
     },

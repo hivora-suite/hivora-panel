@@ -37,6 +37,7 @@ class JobKind(StrEnum):
     HOST_UPGRADE = "host_upgrade"  # apt-get upgrade on the host (system.host_updates)
     HOST_REBOOT = "host_reboot"  # apps stopped, host rebooted, apps started again
     VPN_WEB = "vpn_web"  # the VPN's web proxy (hivora-web) applied: its sites, its networks
+    APP_FILES = "app_files"  # one change to an app's files (apps.files)
 
 
 class JobStatus(StrEnum):

@@ -114,13 +114,15 @@ def test_form_validation_reports_every_field(catalog: Catalog) -> None:
         )
     assert err.value.details["fields"] == {
         "bogus": "unknown_field", "eula": "must_accept", "max_players": "out_of_range",
-        "difficulty": "invalid_choice",
+        "difficulty": "invalid_choice", "version": "required",
     }  # fmt: skip
 
 
 def test_form_defaults_and_generated_secrets(catalog: Catalog) -> None:
     form = validate_inputs(
-        catalog.get("minecraft").template, {"eula": True}, {"app": {"name": "Cube"}}
+        catalog.get("minecraft").template,
+        {"eula": True, "version": "1.21.1"},
+        {"app": {"name": "Cube"}},
     )
     assert form.values["motd"] == "Serveur Cube"
     assert form.values["game_port"] == 25565
@@ -131,13 +133,17 @@ def test_form_defaults_and_generated_secrets(catalog: Catalog) -> None:
 def test_secret_with_quote_is_rejected(catalog: Catalog) -> None:
     with pytest.raises(FormValidationError):
         validate_inputs(
-            catalog.get("minecraft").template, {"eula": True, "rcon_password": "it's"}, {}
+            catalog.get("minecraft").template,
+            {"eula": True, "version": "1.21.1", "rcon_password": "it's"},
+            {},
         )
 
 
 def test_compile_minecraft(catalog: Catalog) -> None:
     template = catalog.get("minecraft").template
-    form = validate_inputs(template, {"eula": True, "motd": "Cost $5"}, {"app": {"name": "C"}})
+    form = validate_inputs(
+        template, {"eula": True, "version": "1.21.1", "motd": "Cost $5"}, {"app": {"name": "C"}}
+    )
     compiled = compile_template(
         template, AppContext(slug="cube", name="C", revision=3, zone="gaming"),
         HostInfo(public_ip="203.0.113.7", lan_ip="192.168.1.10"), form, Path("/srv/hivora"),
@@ -188,7 +194,7 @@ def test_lan_exposure_binds_lan_ip_and_vpn_requires_interface(catalog: Catalog) 
 
 def test_empty_env_values_are_not_set(catalog: Catalog) -> None:
     template = catalog.get("minecraft").template
-    form = validate_inputs(template, {"eula": True}, {"app": {"name": "C"}})
+    form = validate_inputs(template, {"eula": True, "version": "1.21.1"}, {"app": {"name": "C"}})
     env = compile_template(template, AppContext(slug="c", name="C", revision=1), HostInfo(), form,
                            Path("/srv")).compose["services"]["server"]["environment"]  # fmt: skip
     assert "CUSTOM_SERVER_PROPERTIES" not in env and "SEED" not in env and "CF_SLUG" not in env
@@ -252,8 +258,10 @@ def test_every_repo_template_compiles_on_its_architectures(catalog: Catalog) -> 
     for entry in catalog.entries():
         t = entry.template
         ids = {f.id for f in t.form.fields}
-        form = validate_inputs(t, {k: v for k, v in answers.items() if k in ids},
-                               {"app": {"name": "Test"}})  # fmt: skip
+        given = {k: v for k, v in answers.items() if k in ids}
+        if t.metadata.slug == "minecraft":
+            given["version"] = "1.21.1"  # required: a fixed version, never LATEST
+        form = validate_inputs(t, given, {"app": {"name": "Test"}})
         app = AppContext(slug=t.metadata.slug, name="Test", revision=1)
         for arch in t.requirements.arch:
             host = HostInfo(lan_ip="192.168.1.10", arch=arch)
@@ -269,8 +277,7 @@ def test_every_repo_template_compiles_on_its_architectures(catalog: Catalog) -> 
 @pytest.mark.parametrize(
     ("version", "java"),
     [("1.12.2", "java8"), ("1.16.5", "java8"), ("1.17", "java17"), ("1.20.4", "java17"),
-     ("1.20.5", "java21"), ("1.21.1", "java21"), ("26.1", "java25"), ("LATEST", "java25"),
-     ("SNAPSHOT", "java25")],
+     ("1.20.5", "java21"), ("1.21.1", "java21"), ("26.1", "java25")],
 )  # fmt: skip
 def test_minecraft_version_picks_its_java(catalog: Catalog, version: str, java: str) -> None:
     t = catalog.get("minecraft").template

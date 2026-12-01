@@ -19,7 +19,7 @@ def test_topology_graph_declared_layer_and_layout(client: Any) -> None:
         body = {"template": template, "name": name, "inputs": inputs, "zone": zone}
         return client.post(f"{API}/apps", json=body).json()
 
-    mc = deploy("minecraft", "cube", {"eula": True}, "jeux")
+    mc = deploy("minecraft", "cube", {"eula": True, "version": "1.21.1"}, "jeux")
     vw = deploy("vaultwarden", "Coffre", {"web_port": 8090})
     vpn = deploy("wireguard", "vpn", {"host": "vpn.example.org"})
     for d in (mc, vw, vpn):
@@ -130,7 +130,12 @@ def test_a_zone_reached_by_a_vpn_publishes_nothing(client: Any) -> None:
 
     admin(client)
     client.post(f"{API}/zones", json={"name": "Privé", "color": "#65a30d"})
-    mc_body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True}, "zone": "prive"}
+    mc_body = {
+        "template": "minecraft",
+        "name": "cube",
+        "inputs": {"eula": True, "version": "1.21.1"},
+        "zone": "prive",
+    }
     vpn_body: dict[str, Any] = {
         "template": "wireguard",
         "name": "vpn",

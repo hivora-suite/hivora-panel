@@ -26,7 +26,11 @@ def test_the_games_turned_off(tmp_path: Path) -> None:
         listed: list[dict[str, Any]] = client.get(f"{API}/templates").json()
         assert listed and all(t["category"] != "games" for t in listed)
         assert any(t["slug"] == "vaultwarden" for t in listed)
-        body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True}}
+        body = {
+            "template": "minecraft",
+            "name": "cube",
+            "inputs": {"eula": True, "version": "1.21.1"},
+        }
         refused = client.post(f"{API}/apps", json=body)
         assert refused.status_code == 403 and code(refused) == "games_disabled"
         assert client.get(f"{API}/apps").json() == []

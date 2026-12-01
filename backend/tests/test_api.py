@@ -220,7 +220,7 @@ def test_console_over_websocket(client: TestClient) -> None:
     from hivora.docker_gateway import ContainerInfo, ContainerState
 
     admin(client)
-    body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True}}
+    body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True, "version": "1.21.1"}}
     deployed = client.post(f"{API}/apps", json=body).json()
     wait_job(client, deployed["job"]["id"])
     app_id = deployed["app"]["id"]
@@ -273,7 +273,12 @@ def test_curseforge_key_setting_and_fallback(client: TestClient) -> None:
     body = {
         "template": "minecraft",
         "name": "atm",
-        "inputs": {"eula": True, "server_type": "AUTO_CURSEFORGE", "cf_modpack": "all-the-mods-9"},
+        "inputs": {
+            "eula": True,
+            "version": "1.21.1",
+            "server_type": "AUTO_CURSEFORGE",
+            "cf_modpack": "all-the-mods-9",
+        },
     }
     missing = client.post(f"{API}/apps/plan", json=body)
     assert missing.json()["error"]["details"]["fields"] == {"cf_api_key": "required"}
@@ -298,7 +303,7 @@ def test_minecraft_players_whitelist_and_ops(client: TestClient) -> None:
     from hivora.docker_gateway import ContainerInfo, ContainerState
 
     admin(client)
-    body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True}}
+    body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True, "version": "1.21.1"}}
     deployed = client.post(f"{API}/apps", json=body).json()
     wait_job(client, deployed["job"]["id"])
     app_id = deployed["app"]["id"]
@@ -547,7 +552,7 @@ def test_deploy_access_choice_publishes_on_the_internet_or_the_lan_only(
     admin(client)
 
     def ports(template: str, access: str | None) -> list[tuple[int, str, str | None]]:
-        inputs = {"eula": True} if template == "minecraft" else {}
+        inputs = {"eula": True, "version": "1.21.1"} if template == "minecraft" else {}
         body = {"template": template, "name": "x", "inputs": inputs, "access": access}
         plan = client.post(f"{API}/apps/plan", json=body).json()
         return [(p["container_port"], p["exposure"], p["host_ip"])

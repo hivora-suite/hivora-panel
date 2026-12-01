@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from hivora.addressing import Addressing
 from hivora.apps import AppJobHandlers, AppService
 from hivora.apps.custom_images import check_images
+from hivora.apps.files import AppFiles
 from hivora.apps.zone_actions import ZoneActions
 from hivora.audit import AuditRecorder
 from hivora.auth.service import AuthService
@@ -172,6 +173,7 @@ class Runtime:
         apps.gateway = gateway
         AppJobHandlers(apps).register()
         WorldJobs(apps).register()
+        AppFiles(apps).register()  # the app_files job
         backups = BackupService(apps)
         backups.register()
         sites = SiteContent(sessions=sessions, jobs=jobs, settings=settings, bus=bus)

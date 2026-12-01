@@ -475,6 +475,22 @@ class Proxy(_Strict):
     zones_field: str  # form field: zone slugs whose networks the proxy joins
 
 
+class GameUpload(_Strict):
+    """Files the deploy form takes before the first start (e.g. a modded server's mods):
+    offered while the form matches ``when``, placed in ``<volume>/<path>`` before ``up``.
+    ``loader``: the .jar loader they must be for (a .jar for another one is refused)."""
+
+    when: dict[str, str] = {}  # form field -> value, all equal
+    label: Localized
+    volume: str = "data"
+    path: Annotated[RelPath, Field(min_length=1)]
+    accept: list[Annotated[str, Field(pattern=r"^\.[a-z0-9]{1,10}$")]] = [".jar"]
+    loader: Literal["fabric", "quilt", "forge", "neoforge", "plugin"] | None = None
+
+    def matches(self, values: Mapping[str, Any]) -> bool:
+        return all(str(values.get(k)) == v for k, v in self.when.items())
+
+
 class Game(_Strict):
     # Server console: command run (with a TTY) in the main service, e.g. ["rcon-cli"].
     console: list[str] | None = None
@@ -485,6 +501,7 @@ class Game(_Strict):
     players: GamePlayers | None = None
     lists: list[GameList] = []
     saves: GameSaves | None = None
+    uploads: list[GameUpload] = []  # first one matching the form wins
     max_players: int | str | None = None
     stop_command: str | None = None  # graceful stop through the console
     # The DNS SRV prefix the game's client looks up: a VPN name gives it the game port.

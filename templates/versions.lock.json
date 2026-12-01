@@ -84,8 +84,8 @@
     "checksum": "46158a09746696975f172ad666212af03d630342ab4b39e6e9f5ccbfe8b49499"
   },
   "minecraft": {
-    "version": "1.15.0",
-    "checksum": "758cc241b86d45c20e95b67cea5b1bdf525692b719e8603fef757e0929c82bfb"
+    "version": "1.16.0",
+    "checksum": "cbf6704dc75a0e53034991b806fc507f016f2ea67746f610d17f14629d4ba139"
   },
   "n8n": {
     "version": "1.0.0",

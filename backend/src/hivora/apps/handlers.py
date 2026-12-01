@@ -1,5 +1,6 @@
 """Job handlers: the only place where app intents are applied to Docker."""
 
+import asyncio
 import ipaddress
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import yaml
 from sqlalchemy import update
 
 from hivora.apps.core import decrypt_secrets, get_app
+from hivora.apps.files import place_uploads
 from hivora.apps.models import Application, AppRevision, Origin, RevisionStatus
 from hivora.apps.service import AppService, UnsupportedArchitectureError
 from hivora.compose_runner import ComposeError, ProgressEvent, ProgressStatus
@@ -72,6 +74,11 @@ class AppJobHandlers:
                 )
                 if ensure_dir(Path(source), s.settings.volumes_root, uid=uid, gid=gid):
                     await ctx.log(f"created {source} (owner {uid}:{gid})")
+            if uploads := ctx.params.get("uploads"):  # sent with the form: before the first start
+                placed = await asyncio.to_thread(place_uploads, s.settings.volumes_root,
+                                                 app.slug, uploads)  # fmt: skip
+                await ctx.log(f"placed {placed} file(s) sent with the form: "
+                              + ", ".join(u["path"] for u in uploads))  # fmt: skip
             s.runner.write(app.slug, revision.compose_yaml, env)
             await s.runner.config(app.slug, redact=secrets.values())
             async with s.runner.lock(app.slug):

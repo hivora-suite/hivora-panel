@@ -402,6 +402,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stage Upload
+         * @description A file for a deploy form (raw body), kept until that deploy: a day at most.
+         */
+        post: operations["stage_upload_api_v1_apps_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{app_id}": {
         parameters: {
             query?: never;
@@ -547,6 +567,119 @@ export interface paths {
          * @description Check a hand-written compose file (resolved by Compose, then security checks).
          */
         post: operations["plan_compose_api_v1_apps__app_id__compose_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{app_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Folder */
+        get: operations["list_folder_api_v1_apps__app_id__files_get"];
+        put?: never;
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_apps__app_id__files_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{app_id}/files/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read File */
+        get: operations["read_file_api_v1_apps__app_id__files_content_get"];
+        /**
+         * Write File
+         * @description ``base_sha256``: the file as read (refused if it changed since); null creates it.
+         */
+        put: operations["write_file_api_v1_apps__app_id__files_content_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{app_id}/files/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download
+         * @description A file as is, a folder as a .zip streamed on the fly.
+         */
+        get: operations["download_api_v1_apps__app_id__files_download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{app_id}/files/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Folder */
+        post: operations["make_folder_api_v1_apps__app_id__files_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{app_id}/files/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move */
+        post: operations["move_api_v1_apps__app_id__files_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{app_id}/files/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload File
+         * @description Raw file body, streamed to disk (10 GB max), moved into place by the job.
+         */
+        post: operations["upload_file_api_v1_apps__app_id__files_upload_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3851,6 +3984,11 @@ export interface components {
             /** Template */
             template: string;
             /**
+             * Uploads
+             * @default []
+             */
+            uploads: components["schemas"]["StagedIn"][];
+            /**
              * Vpn Zones
              * @default []
              */
@@ -3993,6 +4131,22 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** EntryOut */
+        EntryOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dir" | "file" | "link" | "other";
+            /** Loader */
+            loader: string | null;
+            /** Modified */
+            modified: number;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
         /** EnvIO */
         EnvIO: {
             /** Key */
@@ -4050,6 +4204,15 @@ export interface components {
             read_only: boolean;
             /** Target */
             target: string;
+        };
+        /** FolderOut */
+        FolderOut: {
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            /** Path */
+            path: string;
+            /** Truncated */
+            truncated: boolean;
         };
         /** GameCapsOut */
         GameCapsOut: {
@@ -4279,7 +4442,7 @@ export interface components {
          * JobKind
          * @enum {string}
          */
-        JobKind: "deploy" | "update" | "remove" | "pull" | "start" | "stop" | "restart" | "rollback" | "adopt" | "convert" | "move_zone" | "world_import" | "world_delete" | "backup" | "backup_restore" | "site_content" | "site_file" | "site_config" | "host_package" | "host_firewall" | "host_route" | "zone_action" | "self_update" | "host_upgrade" | "host_reboot" | "vpn_web";
+        JobKind: "deploy" | "update" | "remove" | "pull" | "start" | "stop" | "restart" | "rollback" | "adopt" | "convert" | "move_zone" | "world_import" | "world_delete" | "backup" | "backup_restore" | "site_content" | "site_file" | "site_config" | "host_package" | "host_firewall" | "host_route" | "zone_action" | "self_update" | "host_upgrade" | "host_reboot" | "vpn_web" | "app_files";
         /** JobOut */
         JobOut: {
             /** App Id */
@@ -4462,6 +4625,13 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** MoveIn */
+        MoveIn: {
+            /** Path */
+            path: string;
+            /** To */
+            to: string;
+        };
         /**
          * NetworkMode
          * @enum {string}
@@ -4545,6 +4715,11 @@ export interface components {
             current: string;
             /** New */
             new: string;
+        };
+        /** PathIn */
+        PathIn: {
+            /** Path */
+            path: string;
         };
         /** PlanOut */
         PlanOut: {
@@ -5196,6 +5371,24 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** StagedIn */
+        StagedIn: {
+            /** Name */
+            name: string;
+            /** Token */
+            token: string;
+        };
+        /** StagedOut */
+        StagedOut: {
+            /** Loader */
+            loader: string | null;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+            /** Token */
+            token: string;
+        };
         /** StartupApp */
         StartupApp: {
             /** Id */
@@ -5502,6 +5695,13 @@ export interface components {
             slug: string;
             /** Tags */
             tags: string[];
+            /**
+             * Uploads
+             * @default []
+             */
+            uploads: {
+                [key: string]: unknown;
+            }[];
             /** Verified */
             verified: boolean;
             /** Version */
@@ -5540,6 +5740,26 @@ export interface components {
         TemporaryPasswordIn: {
             /** Temporary */
             temporary: string;
+        };
+        /** TextFileIn */
+        TextFileIn: {
+            /** Base Sha256 */
+            base_sha256?: string | null;
+            /** Content */
+            content: string;
+            /** Path */
+            path: string;
+        };
+        /** TextFileOut */
+        TextFileOut: {
+            /** Content */
+            content: string;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
         };
         /** TotpEnrollOut */
         TotpEnrollOut: {
@@ -6667,6 +6887,37 @@ export interface operations {
             };
         };
     };
+    stage_upload_api_v1_apps_uploads_post: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StagedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_app_api_v1_apps__app_id__get: {
         parameters: {
             query?: never;
@@ -7012,6 +7263,278 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComposePlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_folder_api_v1_apps__app_id__files_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_apps__app_id__files_delete: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_file_api_v1_apps__app_id__files_content_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextFileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_file_api_v1_apps__app_id__files_content_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_api_v1_apps__app_id__files_download_get: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_folder_api_v1_apps__app_id__files_folder_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_api_v1_apps__app_id__files_move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_file_api_v1_apps__app_id__files_upload_post: {
+        parameters: {
+            query: {
+                folder?: string;
+                name: string;
+                overwrite?: boolean;
+            };
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
                 };
             };
             /** @description Validation Error */

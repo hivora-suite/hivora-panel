@@ -3,7 +3,9 @@
 import {
   Archive,
   CalendarClock,
+  ChevronRight,
   FileArchive,
+  FolderOpen,
   Menu,
   Network,
   Pencil,
@@ -34,9 +36,10 @@ const BackupsCard = dynamic(() => import("@/features/backups/backups-card").then
 const TasksCard = dynamic(() => import("@/features/tasks/tasks-card").then((m) => m.TasksCard));
 const LogsAndConsole = dynamic(() => import("@/features/console/logs-console").then((m) => m.LogsAndConsole));
 const PythonCodeCard = dynamic(() => import("@/features/apps/python-code-card").then((m) => m.PythonCodeCard));
+const FilesPanel = dynamic(() => import("@/features/files/files-panel").then((m) => m.FilesPanel));
 const AdvancedCards = dynamic(() => import("@/features/apps/advanced-cards").then((m) => m.AdvancedCards));
 
-type Section = "zone" | "backups" | "tasks" | "logsConsole" | "code" | "advanced";
+type Section = "zone" | "files" | "backups" | "tasks" | "logsConsole" | "code" | "advanced";
 type Entry = { key: Section | "edit" | "remove"; icon: LucideIcon; label: MessageKey };
 
 /** The app's secondary actions behind one round button (top right of its page): simple
@@ -58,6 +61,7 @@ export function AppMenu({ app, running, onJob, onRemoving }: {
   const entries: Entry[] = [
     ...(operator && app.template ? [{ key: "zone", icon: Network, label: "zones.move" } as const] : []),
     ...(operator && app.template ? [{ key: "edit", icon: Pencil, label: "edit.button" } as const] : []),
+    ...(operator ? [{ key: "files", icon: FolderOpen, label: "files.title" } as const] : []),
     ...(operator ? [{ key: "backups", icon: Archive, label: "backups.title" } as const] : []),
     ...(operator ? [{ key: "tasks", icon: CalendarClock, label: "tasks.title" } as const] : []),
     ...(operator ? [{ key: "logsConsole", icon: SquareTerminal, label: "app.logsConsole" } as const] : []),
@@ -73,6 +77,7 @@ export function AppMenu({ app, running, onJob, onRemoving }: {
         <ZoneSelect appId={app.id} zoneId={app.zone_id} onJob={onJob} />
       </div>
     ),
+    files: <FilesPanel app={app} running={running} onJob={onJob} />,
     backups: <BackupsCard appId={app.id} onJob={onJob} />,
     tasks: <TasksCard appId={app.id} />,
     logsConsole: <LogsAndConsole app={app} running={running} />,
@@ -84,11 +89,30 @@ export function AppMenu({ app, running, onJob, onRemoving }: {
     ),
   };
   const current = entries.find((e) => e.key === section);
-  const item = "gap-3 rounded-lg px-2.5 py-2 text-sm transition-[background-color,translate] duration-200 ease-(--ease-spring) hover:translate-x-0.5 [&_svg]:size-4";
+  // Hover (and keyboard focus): the row lifts out of the list, its icon fills with color and
+  // tilts on a spring, a chevron slides in at the end; a press sinks it back.
+  const item = cn(
+    "group/item relative gap-3 overflow-hidden rounded-lg px-2.5 py-2 text-sm",
+    "transition-[background-color,translate,scale,box-shadow] duration-300 ease-(--ease-spring)",
+    "hover:translate-x-1 hover:bg-muted/70 hover:shadow-sm focus-visible:translate-x-1 focus-visible:bg-muted/70",
+    "active:scale-[0.97] active:duration-100 motion-reduce:transition-colors motion-reduce:hover:translate-x-0",
+  );
   const iconBox = (Icon: LucideIcon, danger = false) => (
-    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", danger ? "bg-danger/10 text-danger" : "bg-muted text-foreground")}>
+    <span
+      className={cn(
+        "grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4",
+        "transition-[background-color,color,scale,rotate] duration-300 ease-(--ease-spring)",
+        "group-hover/item:scale-110 group-hover/item:-rotate-8 group-focus-visible/item:scale-110 motion-reduce:transition-colors motion-reduce:group-hover/item:scale-100 motion-reduce:group-hover/item:rotate-0",
+        danger
+          ? "bg-danger/10 text-danger group-hover/item:bg-danger group-hover/item:text-white"
+          : "bg-muted text-foreground group-hover/item:bg-primary group-hover/item:text-primary-foreground group-focus-visible/item:bg-primary group-focus-visible/item:text-primary-foreground",
+      )}
+    >
       <Icon />
     </span>
+  );
+  const chevron = (
+    <ChevronRight className="ml-auto size-4 -translate-x-2 opacity-0 transition-[opacity,translate] duration-300 ease-(--ease-spring) group-hover/item:translate-x-0 group-hover/item:opacity-60 group-focus-visible/item:translate-x-0 group-focus-visible/item:opacity-60" />
   );
 
   return (
@@ -109,13 +133,15 @@ export function AppMenu({ app, running, onJob, onRemoving }: {
               onSelect={() => (e.key === "edit" ? router.push(`/edit/?id=${app.id}`) : setSection(e.key as Section))}
             >
               {iconBox(e.icon)} {t(e.label)}
+              {chevron}
             </DropdownMenuItem>
           ))}
           {operator && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className={cn(item, "text-danger")} onSelect={() => setRemoving(true)}>
+              <DropdownMenuItem className={cn(item, "text-danger hover:bg-danger/10 focus-visible:bg-danger/10")} onSelect={() => setRemoving(true)}>
                 {iconBox(Trash2, true)} {t("action.remove")}
+                {chevron}
               </DropdownMenuItem>
             </>
           )}
@@ -130,7 +156,7 @@ export function AppMenu({ app, running, onJob, onRemoving }: {
             closeLabel={t("common.close")}
             resizeLabel={t("common.resize")}
             widthKey={section}
-            className={section === "logsConsole" ? "sm:max-w-[min(110rem,96vw)]" : undefined} // side by side: wide
+            className={section === "logsConsole" ? "sm:max-w-[min(110rem,96vw)]" : section === "files" ? "sm:max-w-[min(64rem,96vw)]" : undefined} // side by side: wide
           >
             <Unfolded.Provider value>{body[section]}</Unfolded.Provider>
           </SheetContent>

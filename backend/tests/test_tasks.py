@@ -14,7 +14,7 @@ def task_row(client: Any, app_id: int, task_id: int) -> Any:
 
 def test_scheduled_tasks(client: Any) -> None:
     admin(client)
-    body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True}}
+    body = {"template": "minecraft", "name": "cube", "inputs": {"eula": True, "version": "1.21.1"}}
     deployed = client.post(f"{API}/apps", json=body).json()
     assert wait_job(client, deployed["job"]["id"])["status"] == "succeeded"
     app_id = deployed["app"]["id"]

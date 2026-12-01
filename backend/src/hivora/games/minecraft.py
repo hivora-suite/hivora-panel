@@ -61,8 +61,8 @@ class MinecraftVersions:
     async def options(self, *, snapshots: bool) -> list[dict[str, str]]:
         data = await self._manifest()
         kinds = {"release", "snapshot"} if snapshots else {"release"}
+        # Fixed versions only, newest first: "LATEST" or "SNAPSHOT" would move the server
+        # (and its world, its mods) to a new version on a mere restart.
         return [
-            {"value": "LATEST", "label": f"latest ({data['latest']['release']})"},
-            {"value": "SNAPSHOT", "label": f"snapshot ({data['latest']['snapshot']})"},
-            *({"value": v["id"], "label": v["id"]} for v in data["versions"] if v["type"] in kinds),
+            {"value": v["id"], "label": v["id"]} for v in data["versions"] if v["type"] in kinds
         ]

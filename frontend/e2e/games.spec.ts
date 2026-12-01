@@ -8,7 +8,7 @@ test("games: whitelist turned on", async ({ page }) => {
   await signIn(page);
   const { headers, done } = await adminApi(page);
   const created = await (await page.request.post("/api/v1/apps", {
-    headers, data: { template: "minecraft", name: "Survie", inputs: { eula: true, game_port: 25570 } },
+    headers, data: { template: "minecraft", name: "Survie", inputs: { eula: true, version: "1.21.1", game_port: 25570 } },
   })).json(); // prettier-ignore
   await done(created.job.id);
   const id = created.app.id as number;

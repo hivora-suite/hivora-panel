@@ -121,7 +121,9 @@ async def test_deploy_vaultwarden(env: Env) -> None:
 
 async def test_invalid_form_creates_nothing(env: Env) -> None:
     with pytest.raises(FormValidationError):
-        await env.service.deployer.deploy(DeployRequest("minecraft", "Cube", {"eula": False}))
+        await env.service.deployer.deploy(
+            DeployRequest("minecraft", "Cube", {"eula": False, "version": "1.21.1"})
+        )
     async with env.sessions() as session:
         assert (await session.scalars(select(Application))).all() == []
 
@@ -301,7 +303,9 @@ async def test_ports_from_other_modules_are_published_not_stored(env: Env) -> No
 
 
 async def test_version_change_requires_confirmation_and_wipes_data(env: Env) -> None:
-    app, job = await env.service.deployer.deploy(DeployRequest("minecraft", "mc", {"eula": True}))
+    app, job = await env.service.deployer.deploy(
+        DeployRequest("minecraft", "mc", {"eula": True, "version": "1.21.1"})
+    )
     assert (await run(env, job)).status is JobStatus.SUCCEEDED
     data = env.settings.volumes_root / "mc" / "data"
     (data / "world").mkdir()
@@ -365,7 +369,7 @@ async def test_deploy_refuses_an_image_without_a_build_for_this_machine(env: Env
 async def test_minecraft_listens_on_the_port_chosen(env: Env) -> None:
     """One port, the same inside and outside: changing it moves both, its LAN exposure too."""
     app, job = await env.service.deployer.deploy(
-        DeployRequest("minecraft", "mc", {"eula": True}, access="lan")
+        DeployRequest("minecraft", "mc", {"eula": True, "version": "1.21.1"}, access="lan")
     )
     assert (await run(env, job)).status is JobStatus.SUCCEEDED
     async with env.sessions() as session:

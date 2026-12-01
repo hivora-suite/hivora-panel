@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: minecraft
   name: Minecraft Java
-  version: 1.15.0
+  version: 1.16.0
   category: games
   tags: [minecraft, java, sandbox]
   icon:
@@ -79,9 +79,14 @@ form:
       label: { fr: Version de Minecraft, en: Minecraft version }
       reset_data_on_change: true
       type: string
-      default: LATEST
+      required: true
       options_from: minecraft_versions
-      pattern: "[0-9A-Za-z._-]{2,40}"
+      # A fixed version: "LATEST" and "SNAPSHOT" would upgrade the world (and break its
+      # mods) on a mere restart.
+      pattern: "(?!LATEST$|SNAPSHOT$)[0-9A-Za-z._-]{2,40}"
+      help:
+        fr: "Version figée : le serveur ne change jamais de version tout seul. Pour un modpack ou des mods, prenez une version qu'ils prennent en charge."
+        en: "A fixed version: the server never changes version by itself. For a modpack or mods, pick a version they support."
     - id: memory
       group: { fr: Serveur, en: Server }
       label: { fr: Mémoire allouée à Java, en: Java memory }
@@ -270,7 +275,7 @@ services:
   server:
     role: main
     image: itzg/minecraft-server
-    # Java 25: required by Minecraft 26.x ("LATEST"); java21 fails with UnsupportedClassVersionError.
+    # Java 25: required by Minecraft 26.x; java21 fails with UnsupportedClassVersionError.
     tag: "2026.9.2-java25@sha256:de5d1b1a83eba576f6c8a688fac2a3523ce457724cdebc8ea48d7818b74cdf6e"
     # Older versions need the Java they were built for (Mojang's requirements).
     tag_select:
@@ -351,6 +356,20 @@ game:
       add: [rcon-cli, op, "{name}"]
       remove: [rcon-cli, deop, "{name}"]
       extra_key: level
+  # Sent from the deploy form, in place before the first start.
+  uploads:
+    - when: { server_type: FABRIC }
+      label: { fr: Mods Fabric, en: Fabric mods }
+      path: mods
+      loader: fabric
+    - when: { server_type: FORGE }
+      label: { fr: Mods Forge, en: Forge mods }
+      path: mods
+      loader: forge
+    - when: { server_type: PAPER }
+      label: { fr: Plugins Paper, en: Paper plugins }
+      path: plugins
+      loader: plugin
   saves:
     volume: data
     marker: level.dat

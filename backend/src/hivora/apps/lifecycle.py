@@ -1,6 +1,7 @@
 """Deployment and lifecycle of an app: deploy from a template, start / stop / restart,
 removal. Each action records the intent and queues its job."""
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -21,6 +22,7 @@ from hivora.apps.core import (
     slugify,
     store_secrets,
 )
+from hivora.apps.files import deploy_uploads
 from hivora.apps.models import Application, AppRevision, DesiredState, Origin, RevisionStatus
 from hivora.apps.planner import AppPlanner, DeployPlan, services_from
 from hivora.compose_runner import ComposeRunner
@@ -106,6 +108,10 @@ class Deployer:
                     "host ports already in use",
                     conflicts=[conflict_dict(c) for c in plan.conflicts],
                 )
+            uploads = await asyncio.to_thread(
+                deploy_uploads, plan.entry.template, plan.form.values, req.uploads,
+                self.planner.settings.volumes_root,
+            )  # fmt: skip
             version = await self.planner.template_version(session, plan.entry)
             app = Application(
                 slug=plan.slug, name=plan.name, zone_id=plan.zone.id if plan.zone else None,
@@ -131,7 +137,7 @@ class Deployer:
                 JobKind.DEPLOY,
                 app_id=app.id,
                 app_slug=app.slug,
-                params={"revision_id": revision.id},
+                params={"revision_id": revision.id, **({"uploads": uploads} if uploads else {})},
             )
         self.jobs.wake()
         self.bus.publish("app.created", app=app.slug, template=plan.entry.slug, job=job.id)

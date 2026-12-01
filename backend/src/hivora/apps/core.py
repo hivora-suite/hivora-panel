@@ -56,6 +56,8 @@ class DeployRequest:
     slug: str | None = None
     zone: str | None = None  # zone slug; None: "unclassified"
     access: Literal["public", "lan"] | None = None  # its ports on the Internet or LAN only
+    # Files sent with the form (staged: token, file name), placed before the first start.
+    uploads: list[tuple[str, str]] = field(default_factory=list)
 
 
 def slugify(text: str) -> str:

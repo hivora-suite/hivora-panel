@@ -10,18 +10,17 @@ sizes are capped and the world lands in place with one rename.
 
 import asyncio
 import os
-import queue
 import re
 import shutil
 import stat
-import threading
 import zipfile
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from hivora.core import fs
+from hivora.core.archive import zip_stream as zip_stream  # re-exported: games use it
 from hivora.core.errors import ConflictError, NotFoundError, ValidationError
 from hivora.core.fs import (  # re-exported: games and tests use them from here
     ArchiveTooLargeError as ArchiveTooLargeError,
@@ -223,66 +222,6 @@ def extract_world(
 async def receive_upload(chunks: AsyncIterator[bytes], dest: Path) -> int:
     """Write a streamed request body to `dest`, capped at MAX_UPLOAD (read at call time)."""
     return await fs.receive_upload(chunks, dest, limit=MAX_UPLOAD)
-
-
-async def zip_stream(paths: list[Path], base: Path) -> AsyncIterator[bytes]:
-    """Stream a .zip of `paths` (names relative to `base`) without a temp file."""
-    chunks: queue.Queue[bytes | None] = queue.Queue(maxsize=16)
-    stop = threading.Event()
-
-    def put(item: bytes | None) -> None:
-        while not stop.is_set():
-            try:
-                chunks.put(item, timeout=0.5)
-                return
-            except queue.Full:
-                pass
-        raise OSError("download cancelled")
-
-    class Sink:  # write-only, unseekable: zipfile then writes data descriptors
-        def write(self, data: bytes) -> int:
-            put(bytes(data))
-            return len(data)
-
-        def flush(self) -> None:
-            pass
-
-    def produce() -> None:
-        try:
-            # Region files are already compressed: favour speed.
-            with zipfile.ZipFile(Sink(), "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:  # type: ignore[call-overload]
-                for top in paths:
-                    # A folder world is walked; a file world is its own single entry.
-                    walked: Iterable[tuple[str, list[str], list[str]]] = (
-                        os.walk(top) if top.is_dir() else [(str(top.parent), [], [top.name])]
-                    )
-                    for dirpath, _, files in walked:
-                        for f in sorted(files):
-                            path = Path(dirpath, f)
-                            if path.is_symlink() or f == "session.lock":
-                                continue
-                            try:
-                                zf.write(path, path.relative_to(base).as_posix())
-                            except FileNotFoundError:
-                                continue  # removed by the running server meanwhile
-        finally:
-            try:
-                put(None)
-            except OSError:
-                pass
-
-    task = asyncio.create_task(asyncio.to_thread(produce))
-    try:
-        while (chunk := await asyncio.to_thread(chunks.get)) is not None:
-            yield chunk
-    finally:
-        stop.set()
-        while not chunks.empty():
-            chunks.get_nowait()
-        try:
-            await task
-        except OSError:
-            pass
 
 
 class WorldJobs:

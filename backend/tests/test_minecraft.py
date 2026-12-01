@@ -59,5 +59,5 @@ async def test_versions_from_the_mojang_manifest() -> None:
         versions = MinecraftVersions(str(srv.make_url("/m.json")))
         releases = [o["value"] for o in await versions.options(snapshots=False)]
         everything = [o["value"] for o in await versions.options(snapshots=True)]
-    assert releases == ["LATEST", "SNAPSHOT", "26.3", "1.21.1"]
-    assert everything == ["LATEST", "SNAPSHOT", "26.4-snapshot-1", "26.3", "1.21.1"]
+    assert releases == ["26.3", "1.21.1"]  # fixed versions only, never LATEST
+    assert everything == ["26.4-snapshot-1", "26.3", "1.21.1"]
