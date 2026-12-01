@@ -104,8 +104,8 @@ def test_mods_sent_with_the_form_are_in_place_before_the_first_start(client: Any
     assert (fabric.json()["loader"], forge.json()["loader"]) == ("fabric", "forge")
     assert _stage(client, "x/y.jar", b"x").status_code == 422
 
-    inputs = {"eula": True, "version": "1.21.1", "server_type": "FABRIC"}
-    body = {"template": "minecraft", "name": "Cube", "inputs": inputs}
+    inputs: dict[str, Any] = {"eula": True, "version": "1.21.1", "server_type": "FABRIC"}
+    body: dict[str, Any] = {"template": "minecraft", "name": "Cube", "inputs": inputs}
     refused = [
         client.post(f"{API}/apps", json={**body, "uploads": [
             {"token": forge.json()["token"], "name": "jei.jar"}]}),  # a Forge mod on Fabric
