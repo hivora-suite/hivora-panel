@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-08
+
 ### Ajouté
 
 - **Hivora addons** : nouveau groupe du menu, dans sa propre couleur, pour installer les outils de la suite Hivora depuis le panel et les ouvrir. Premier addon : **Hivora Project** (gestion de projet).
