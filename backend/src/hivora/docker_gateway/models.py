@@ -32,6 +32,17 @@ class PublishedPort:
 
 
 @dataclass(frozen=True, slots=True)
+class Mount:
+    """A mount of a container: ``kind`` bind, volume or tmpfs; ``name``: the volume's."""
+
+    kind: str
+    target: str
+    source: str = ""
+    name: str = ""
+    rw: bool = True
+
+
+@dataclass(frozen=True, slots=True)
 class ContainerInfo:
     id: str
     name: str
@@ -44,6 +55,7 @@ class ContainerInfo:
     networks: tuple[str, ...] = ()
     ips: tuple[str, ...] = ()  # one per network, same order
     started_at: datetime | None = None  # from inspect; container listings omit it
+    mounts: tuple[Mount, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

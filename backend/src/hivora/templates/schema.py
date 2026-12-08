@@ -92,6 +92,7 @@ class Metadata(_Strict):
     version: Annotated[str, Field(pattern=SEMVER)]
     category: Literal[
         "games", "media", "productivity", "services", "network", "development", "security-lab",
+        "hivora-addon",
     ]  # fmt: skip
     tags: list[str] = []
     icon: IconSource | None = None
@@ -225,7 +226,7 @@ class PortSpec(_Strict):
 class VolumeSpec(_Strict):
     name: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")]
     target: str
-    backup: bool = False
+    backup: bool = True  # false: a re-creatable cache or media, left out of backups
     read_only: bool = False
     reset_keep: list[Annotated[str, Field(pattern=r"^[A-Za-z0-9._*-]+$")]] = []  # top-level globs
     # Fixed UID:GID of an image that cannot follow PUID/PGID (default: PUID/PGID).

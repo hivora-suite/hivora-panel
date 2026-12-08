@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: core-keeper
   name: Core Keeper
-  version: 1.0.1
+  version: 1.0.2
   category: games
   tags: [corekeeper, steam, sandbox, coop]
   icon: { steam_appid: 1621690 }
@@ -78,7 +78,7 @@ services:
     ports:
       - { container: 27015, protocol: udp, purpose: game, exposure: public }
     volumes:
-      - { name: files, target: /home/steam/core-keeper-dedicated }
+      - { name: files, target: /home/steam/core-keeper-dedicated, backup: false }
       - { name: data, target: /home/steam/core-keeper-data, backup: true }
     stop_grace_period: 60s
 access:

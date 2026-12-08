@@ -327,7 +327,7 @@ def test_nginx_serves_its_main_site_and_includes_the_sites(catalog: Catalog) -> 
     """nginx 1.1.0: a fixed default.conf (the main site on port 80, then the files Hivora
     writes in the conf volume), the html, sites and conf volumes; html and sites saved."""
     template = catalog.get("nginx").template
-    assert template.metadata.version == "1.1.1"
+    assert template.metadata.version == "1.1.2"
     form = validate_inputs(template, {"web_port": 8095}, {"app": {"name": "Vitrine"}})
     compiled = compile_template(
         template, AppContext(slug="vitrine", name="Vitrine", revision=1),

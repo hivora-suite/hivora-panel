@@ -396,7 +396,7 @@ Le backend est un monolithe modulaire : 16 modules V1 à frontières nettes, dé
 | `audit` | Écoute le bus d'événements et journalise les actions | db, core | V1 |
 | `system` | Infos hôte, version, mise à jour d'Hivora (pull + recréation par un conteneur éphémère), diagnostics | docker_gateway | V1 |
 | `updates` | Comparaison des digests distants, planification, rollback | apps, jobs | V2 |
-| `backups` | Sauvegarde de volumes via conteneur éphémère (tar + zstd), base, destinations, restauration | apps, jobs | V2 |
+| `backups` | Sauvegarde de tout ce que Docker monte en écriture dans les conteneurs de l'app (dossiers, volumes nommés ou anonymes, fichiers de la couche du conteneur) par l'API d'archive de `docker_gateway`, export des bases Postgres/MySQL/MariaDB quand l'app reste allumée, restauration sur conteneurs et volumes recréés (08/12/2026) | apps, jobs, docker_gateway | V2 |
 | `proxy` | Pilotage d'un Caddy managé (routes, certificats) | apps, zones | V2 (fait sur demande le 03/11/2026 : domaines publics HTTPS ; noms locaux par le DNS du VPN) |
 | `games` | Catalogue de modpacks (Modrinth, CurseForge), joueurs connectés, liste blanche et admins Minecraft (V1, avancé) ; requête Steam/A2S, planning de redémarrage, annonces avant arrêt | apps, docker_gateway | V1 (partiel) / V2 |
 | `notify` | Canaux de notification et règles | core | V2 |

@@ -155,6 +155,19 @@ def test_a_restored_host_gets_its_configuration_again(client: Any) -> None:
     client.app.state.runtime.site_config.start_wait = 0.5
     app_id = nginx_host(client, running=True)
     _add(client, app_id, "Blog", 8096)
+    from dataclasses import replace
+
+    from hivora.docker_gateway import Mount
+
+    rt = client.app.state.runtime
+    gw, srv = rt.gateway, rt.settings.volumes_root / "vitrine"
+    ctr = gw.containers["ctr-vitrine"]
+    gw.put(replace(ctr, labels={**ctr.labels, "com.docker.compose.project": "vitrine"}, mounts=(
+        Mount("bind", "/usr/share/nginx/html", str(srv / "html")),
+        Mount("bind", "/etc/nginx/hivora.d", str(srv / "conf")),
+    )))  # fmt: skip
+    gw.roots["ctr-vitrine"] = rt.settings.data_dir / "fake-fs"
+    (gw.roots["ctr-vitrine"] / "usr/share/nginx/html").mkdir(parents=True)
     backup = client.post(f"{API}/apps/{app_id}/backups").json()
     assert wait_job(client, backup["id"])["status"] == "succeeded"
     [saved] = client.get(f"{API}/apps/{app_id}/backups").json()["backups"]

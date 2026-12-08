@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: jellyfin
   name: Jellyfin
-  version: 1.0.0
+  version: 1.0.1
   category: media
   tags: [media, streaming, movies, music]
   icon: { url: "https://raw.githubusercontent.com/jellyfin/jellyfin-ux/master/branding/SVG/icon-transparent.svg" }
@@ -42,8 +42,8 @@ services:
       - { container: 8096, host: "{{ form.web_port }}", purpose: web, exposure: lan }
     volumes:
       - { name: config, target: /config, backup: true }
-      - { name: cache, target: /cache }
-      - { name: media, target: /media }
+      - { name: cache, target: /cache, backup: false }
+      - { name: media, target: /media, backup: false }
 access:
   web: "http://{{ host.lan_ip }}:{{ form.web_port }}"
 backup:

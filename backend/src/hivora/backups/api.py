@@ -1,6 +1,7 @@
 """Backup routes, mounted under /api/v1/apps: /{app_id}/backups/..."""
 
 import asyncio
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -37,11 +38,24 @@ class BackupOut(BaseModel):
     size: int
 
 
+class ItemOut(BaseModel):
+    """Something a backup holds, read from the app's containers as Docker runs them."""
+
+    key: str  # "<service>:<path>" or "<service>:layer"
+    service: str
+    kind: Literal["bind", "volume", "layer"]  # layer: files written outside any volume
+    path: str
+    source: str  # bind: host folder; volume: its name
+    included: bool
+    default: bool  # false: a cache or media the template leaves out
+    engine: Literal["postgres", "mysql"] | None  # dumped when the app keeps running
+
+
 class BackupsOut(BaseModel):
     schedule: ScheduleIO
     next_run_at: datetime | None
     timezone: str
-    volumes: list[str]  # what a backup holds
+    items: list[ItemOut]  # what a backup holds (empty: no container yet)
     backups: list[BackupOut]
 
 
@@ -58,16 +72,24 @@ async def overview(app_id: int, _: Operator, rt: RuntimeDep) -> BackupsOut:
         backups = [BackupOut(id=r.id, created_at=r.created_at, scheduled=r.scheduled,
                              status=r.status, name=Path(r.path).name, size=r.size)
                    for r in rows]  # fmt: skip
-        volumes = sorted(await b.volumes(app))
+    plan = await b.plan(app, schedule.choices if schedule else None)
+    items = [ItemOut(**asdict(i)) for i in plan]
     io = ScheduleIO.model_validate(schedule, from_attributes=True) if schedule else ScheduleIO()
     return BackupsOut(schedule=io, next_run_at=schedule.next_run_at if schedule else None,
-                      timezone=rt.settings.timezone, volumes=volumes, backups=backups)  # fmt: skip
+                      timezone=rt.settings.timezone, items=items, backups=backups)  # fmt: skip
 
 
 @router.put("/{app_id}/backups/schedule")
 async def set_schedule(app_id: int, body: ScheduleIO, _: Operator, rt: RuntimeDep) -> ScheduleIO:
     await tools(rt).set_schedule(app_id, **body.model_dump())
     return body
+
+
+@router.put("/{app_id}/backups/content")
+async def set_content(app_id: int, body: dict[str, bool], _: Operator,
+                      rt: RuntimeDep) -> list[ItemOut]:  # fmt: skip
+    """Keep (true) or leave out (false) items of the app's backups, by key."""
+    return [ItemOut(**asdict(i)) for i in await tools(rt).set_choices(app_id, body)]
 
 
 @router.post("/{app_id}/backups", status_code=202)
@@ -83,7 +105,8 @@ async def download(app_id: int, backup_id: int, _: Operator, rt: RuntimeDep) -> 
     if backup.status != "ok" or not await asyncio.to_thread(path.is_file):
         raise BackupNotFoundError("backup file missing", id=backup_id)
     rt.bus.publish("backup.downloaded", app_id=app_id, target=path.name)
-    return FileResponse(path, media_type="application/gzip", filename=path.name)
+    kind = "application/gzip" if path.name.endswith(".gz") else "application/x-tar"
+    return FileResponse(path, media_type=kind, filename=path.name)
 
 
 @router.post("/{app_id}/backups/{backup_id}/restore", status_code=202)

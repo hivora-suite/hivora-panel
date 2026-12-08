@@ -1,9 +1,13 @@
 """In-memory DockerGateway for tests and UI development without Docker."""
 
 import asyncio
+import shutil
+import tarfile
+import tempfile
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from hivora.docker_gateway.base import ContainerNotFoundError, DockerGateway, ExecSession
@@ -55,6 +59,10 @@ class FakeDockerGateway(DockerGateway):
         self.arch = "x86_64"
         self.platforms: dict[str, list[str]] = {}  # image ref -> architectures (unknown if absent)
         self._subscribers: list[asyncio.Queue[DockerEvent | None]] = []
+        # Backups: a container's file system is a folder on disk (container id -> root).
+        self.roots: dict[str, Path] = {}
+        self.layer_changes: dict[str, list[tuple[str, int]]] = {}
+        self.removed_volumes: list[str] = []
 
     # --- test helpers -----------------------------------------------------
     def put(self, container: ContainerInfo, action: str | None = None) -> None:
@@ -189,6 +197,47 @@ class FakeDockerGateway(DockerGateway):
 
     async def list_networks(self) -> list[NetworkInfo]:
         return list(self.networks)
+
+    async def changes(self, container_id: str) -> list[tuple[str, int]]:
+        await self.get_container(container_id)
+        return list(self.layer_changes.get(container_id, []))
+
+    def _host(self, container_id: str, path: str) -> Path:
+        """Where a container path lives: through a bind mount on the host, else in the
+        container's own folder (``roots``)."""
+        for m in self.containers[container_id].mounts:
+            if m.kind == "bind" and (path == m.target or path.startswith(m.target + "/")):
+                return Path(m.source) / path[len(m.target) :].lstrip("/")
+        return self.roots[container_id] / path.lstrip("/")
+
+    async def get_archive(self, container_id: str, path: str, dest: Path) -> int:
+        await self.get_container(container_id)
+        src = self._host(container_id, path)
+        if not src.exists():
+            raise ContainerNotFoundError(f"{container_id}:{path}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(dest, "w:gz") as tar:
+            tar.add(src, arcname=Path(path).name)
+        return (await asyncio.to_thread(dest.stat)).st_size
+
+    async def put_archive(self, container_id: str, directory: str, src: Path) -> None:
+        await self.get_container(container_id)
+        await asyncio.to_thread(self._extract, container_id, directory, src)
+
+    def _extract(self, container_id: str, directory: str, src: Path) -> None:
+        with tempfile.TemporaryDirectory() as tmp, tarfile.open(src, "r:*") as tar:
+            tar.extractall(tmp, numeric_owner=True, filter="tar")
+            for top in Path(tmp).iterdir():
+                into = self._host(container_id, f"{directory.rstrip('/')}/{top.name}")
+                if top.is_dir():
+                    shutil.copytree(top, into, dirs_exist_ok=True)
+                else:
+                    into.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(top, into)
+
+    async def remove_volume(self, name: str) -> bool:
+        self.removed_volumes.append(name)
+        return True
 
     async def close(self) -> None:
         self.disconnect()

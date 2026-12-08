@@ -461,6 +461,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{app_id}/backups/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Content
+         * @description Keep (true) or leave out (false) items of the app's backups, by key.
+         */
+        put: operations["set_content_api_v1_apps__app_id__backups_content_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{app_id}/backups/schedule": {
         parameters: {
             query?: never;
@@ -3593,13 +3613,13 @@ export interface components {
         BackupsOut: {
             /** Backups */
             backups: components["schemas"]["BackupOut"][];
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
             /** Next Run At */
             next_run_at: string | null;
             schedule: components["schemas"]["ScheduleIO"];
             /** Timezone */
             timezone: string;
-            /** Volumes */
-            volumes: string[];
         };
         /** BatchIn */
         BatchIn: {
@@ -4378,6 +4398,31 @@ export interface components {
             detected_public_ip: string | null;
             /** Public Address */
             public_address: string | null;
+        };
+        /**
+         * ItemOut
+         * @description Something a backup holds, read from the app's containers as Docker runs them.
+         */
+        ItemOut: {
+            /** Default */
+            default: boolean;
+            /** Engine */
+            engine: ("postgres" | "mysql") | null;
+            /** Included */
+            included: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "bind" | "volume" | "layer";
+            /** Path */
+            path: string;
+            /** Service */
+            service: string;
+            /** Source */
+            source: string;
         };
         /** JailIn */
         JailIn: {
@@ -7031,6 +7076,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_content_api_v1_apps__app_id__backups_content_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemOut"][];
                 };
             };
             /** @description Validation Error */

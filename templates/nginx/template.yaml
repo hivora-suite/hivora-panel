@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: nginx
   name: nginx
-  version: 1.1.1
+  version: 1.1.2
   category: services
   tags: [web, server, static]
   icon: { url: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/nginx.svg" }
@@ -60,7 +60,7 @@ services:
     volumes:
       - { name: html, target: /usr/share/nginx/html, backup: true }
       - { name: sites, target: /usr/share/nginx/sites, backup: true }
-      - { name: conf, target: /etc/nginx/hivora.d }
+      - { name: conf, target: /etc/nginx/hivora.d, backup: false }
 access:
   web: "http://{{ host.lan_ip }}:{{ form.web_port }}"
 backup:

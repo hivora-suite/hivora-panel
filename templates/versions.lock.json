@@ -1,7 +1,7 @@
 {
   "7-days-to-die": {
-    "version": "1.0.0",
-    "checksum": "f3712ab8369704858d09538a9c627f7b95dcd556d4ae364bc02c35cd92acc778"
+    "version": "1.0.1",
+    "checksum": "c897435ba4be524380615528fde1f784861267f75050865577d239a63d03b552"
   },
   "adguard-home": {
     "version": "1.0.0",
@@ -12,20 +12,20 @@
     "checksum": "501878d0d398ee6b98b3ed3a368f901ad4e5fac001648a132893d29aec53c42b"
   },
   "ark-survival-ascended": {
-    "version": "1.0.0",
-    "checksum": "bc076eb8c17507f98fbc10f8aaee24053f23d660554339f276023033d2412e0c"
+    "version": "1.0.1",
+    "checksum": "f598df35820d43c3d210d06f5d7f0786a6ff26630a2b0f6f5eecca402c2d8f61"
   },
   "caddy": {
-    "version": "1.0.0",
-    "checksum": "07031f6e1b8aa3b09c46af600373d0f0264eff7dd72a2460f1a0cb0a4e5b44dd"
+    "version": "1.0.1",
+    "checksum": "c3acf1a78d97bbb4315e13a63e4123fccd4679fba9977f24f6791ae1d158867e"
   },
   "conan-exiles": {
     "version": "1.0.0",
     "checksum": "c14672dea1d421283e1783120342bbc85822bdc3041b050774ea03d27fb02066"
   },
   "core-keeper": {
-    "version": "1.0.1",
-    "checksum": "7dacd58aa7f784c82e49f7cd7ec8276379ed1666bf4c490745f0966d83158c36"
+    "version": "1.0.2",
+    "checksum": "2a2615e5a8e45d7e0662c6848ac6db3c89c3462c4e56269d6074a59084de2b83"
   },
   "counter-strike-2": {
     "version": "1.0.0",
@@ -59,21 +59,25 @@
     "version": "1.0.0",
     "checksum": "9dd8607da99ceca97033bafa6322fa6d155db7bbefc54b890ad4af04a818c35d"
   },
+  "hivora-project": {
+    "version": "0.1.1",
+    "checksum": "3d8b3e8e6faaaf1b1b8631cefd8bad251d0ce8eb2294951429f833baed553f86"
+  },
   "home-assistant": {
     "version": "1.0.0",
     "checksum": "ded7659dd3c247ff3c6a57d7843bc6afe8146a3580d45f2ee8836769694795c2"
   },
   "httpd": {
-    "version": "1.1.1",
-    "checksum": "075abaca0ea8c96d28ffb5ae7ee86c2b0f52aa09fd53d6f26bf656b4c42ee99b"
+    "version": "1.1.2",
+    "checksum": "7448c442657c6cf21222611808e58fe017849b770c642b20ca9ffb6266fbd845"
   },
   "immich": {
-    "version": "1.0.0",
-    "checksum": "0840e25ce8fd89ad39e414a93632c433ef9c04d39bf633de54c7396ccbc54186"
+    "version": "1.0.1",
+    "checksum": "e61fd7ced1ec4586491f6b26eb749582f08dee40e967b4554b4de163a597f73a"
   },
   "jellyfin": {
-    "version": "1.0.0",
-    "checksum": "f58f4de695d7cb3e81ff65dba6d64db72b422e9c751bf196b31239fdb3eeccf6"
+    "version": "1.0.1",
+    "checksum": "cad819bf84b10e32fbed6bdc64a246e9dcf5829a413988dd22cd4de26a3d8f6d"
   },
   "juice-shop": {
     "version": "1.1.0",
@@ -96,8 +100,8 @@
     "checksum": "2aabeb0714470295d06b8c1ba9bbdd7d092bebd2bbc65111edd935c867b42b29"
   },
   "nginx": {
-    "version": "1.1.1",
-    "checksum": "27904803c42dac0fcd2dd214a176605c446b327aa8bc3d562d8947c352c5f236"
+    "version": "1.1.2",
+    "checksum": "40860a2d2f552ef313bad206630c13a99e81a75fa27c0c87d89dc29a5e9d9ebc"
   },
   "palworld": {
     "version": "1.0.0",
@@ -140,8 +144,8 @@
     "checksum": "70a22c3e32dd5419c7bca2258055f0010ae8d0ddd70747b99f1b45b6da1e6d8b"
   },
   "stirling-pdf": {
-    "version": "1.0.0",
-    "checksum": "3ad96d6c9ca5a2f72c5b54af74c99aaacfa27c0d5a7a1b0df3574478d02d64cc"
+    "version": "1.0.1",
+    "checksum": "f9d24a703fb1bfd7d959da8fd7bf81d592a19c33439caafbc21375121c729b12"
   },
   "syncthing": {
     "version": "1.0.0",
@@ -164,8 +168,8 @@
     "checksum": "d312c01c8e66b47889cba4136d78dc70923debbb3b26005e0be06621a0c65fdb"
   },
   "v-rising": {
-    "version": "1.0.0",
-    "checksum": "ade0eecca22da2be5c4c4f96865c822cc043ffc855e6cbead368dcbf539f29a8"
+    "version": "1.0.1",
+    "checksum": "bd8baa037a5685ad4bb97323b6b9fabff2820e0b0a3d29790395ada3fe607fb4"
   },
   "valheim": {
     "version": "1.0.0",

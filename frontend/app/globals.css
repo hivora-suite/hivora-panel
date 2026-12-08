@@ -28,6 +28,7 @@
   --nav-network: oklch(0.5 0.11 210);
   --nav-admin: oklch(0.5 0.13 300);
   --nav-labs: oklch(0.52 0.2 25);
+  --nav-addons: oklch(0.52 0.12 160);
   --grid: oklch(0.6 0.04 70 / 0.2);
   --field: oklch(0.945 0.01 80);
   /* Depth: warm shadows and a light edge on raised surfaces. */
@@ -65,6 +66,7 @@
   --nav-network: oklch(0.76 0.11 210);
   --nav-admin: oklch(0.76 0.12 300);
   --nav-labs: oklch(0.74 0.17 25);
+  --nav-addons: oklch(0.76 0.12 160);
   --grid: oklch(0.78 0.05 75 / 0.14);
   --warn: oklch(0.72 0.15 70);
   --danger: oklch(0.58 0.2 27);

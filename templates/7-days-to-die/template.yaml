@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: 7-days-to-die
   name: 7 Days to Die
-  version: 1.0.0
+  version: 1.0.1
   category: games
   tags: [7dtd, steam, survival, zombies]
   icon: { steam_appid: 251570 }
@@ -66,8 +66,8 @@ services:
     volumes:
       - { name: saves, target: /home/sdtdserver/.local/share/7DaysToDie, backup: true }
       - { name: config, target: /home/sdtdserver/lgsm/config-lgsm/sdtdserver, backup: true }
-      - { name: serverfiles, target: /home/sdtdserver/serverfiles }
-      - { name: backups, target: /home/sdtdserver/lgsm/backup }
+      - { name: serverfiles, target: /home/sdtdserver/serverfiles, backup: false }
+      - { name: backups, target: /home/sdtdserver/lgsm/backup, backup: false }
     stop_grace_period: 120s
 access:
   game: "{{ host.public_ip }}:26900"

@@ -1,8 +1,9 @@
 """Backups of an app's volumes and the schedule that makes them."""
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import JSON, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hivora.db.base import Base, UTCDateTime
@@ -35,3 +36,5 @@ class BackupSchedule(Base):
     keep: Mapped[int] = mapped_column(default=7)  # scheduled backups kept
     stop: Mapped[bool] = mapped_column(default=True)  # stop the app while archiving
     next_run_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # What a backup holds, chosen by hand: "<service>:<path>" -> kept or not (else defaults).
+    choices: Mapped[dict[str, Any] | None] = mapped_column(JSON)

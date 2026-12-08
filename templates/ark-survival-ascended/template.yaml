@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: ark-survival-ascended
   name: "ARK: Survival Ascended"
-  version: 1.0.0
+  version: 1.0.1
   category: games
   tags: [ark, asa, steam, survival, dinosaurs]
   icon: { steam_appid: 2399830 }
@@ -106,7 +106,7 @@ services:
       - { container: 27020, protocol: tcp, purpose: rcon, exposure: internal }
     volumes:
       - { name: shootergame, target: "/usr/games/.wine/drive_c/POK/Steam/steamapps/common/ARK Survival Ascended Dedicated Server/ShooterGame", backup: true }
-      - { name: server, target: "/usr/games/.wine/drive_c/POK/Steam/steamapps/common/ARK Survival Ascended Dedicated Server" }
+      - { name: server, target: "/usr/games/.wine/drive_c/POK/Steam/steamapps/common/ARK Survival Ascended Dedicated Server", backup: false }
       - { name: cluster, target: /usr/games/.wine/drive_c/POK/Steam/steamapps/common/ShooterGame, backup: true }
     stop_grace_period: 180s
 access:

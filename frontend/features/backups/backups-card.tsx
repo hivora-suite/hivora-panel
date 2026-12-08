@@ -17,6 +17,43 @@ import { useI18n } from "@/lib/i18n";
 
 type Overview = components["schemas"]["BackupsOut"];
 type Schedule = components["schemas"]["ScheduleIO"];
+type Item = components["schemas"]["ItemOut"];
+
+/** What a backup holds, as Docker runs the app; each item kept or left out by hand. */
+function Content({ appId, items, onSaved }: { appId: number; items: Item[]; onSaved: () => void }) {
+  const { t, errorMessage } = useI18n();
+  const save = useMutation({
+    mutationFn: (body: Record<string, boolean>) => api(`/apps/${appId}/backups/content`, { method: "PUT", body }),
+    onSuccess: onSaved,
+  });
+  const layers = items.filter((i) => i.kind === "layer");
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm font-medium">{t("backups.content")}</p>
+      <ul className="divide-y rounded-lg border text-sm">
+        {items.map((i) => (
+          <li key={i.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-2.5">
+            <Switch
+              checked={i.included}
+              disabled={save.isPending}
+              aria-label={i.key}
+              onChange={(e) => save.mutate({ [i.key]: e.target.checked })}
+            />
+            <span className="font-mono text-xs">{i.service}</span>
+            <span className="font-mono text-xs">{i.kind === "layer" ? t("backups.item.layer") : i.path}</span>
+            {i.kind !== "layer" && <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{t(i.kind === "bind" ? "backups.item.bind" : "backups.item.volume")}</span>}
+            {!i.default && <span className="text-xs text-muted-foreground">{t("backups.item.cache")}</span>}
+            {i.engine && <span className="text-xs text-muted-foreground">{t("backups.item.db")}</span>}
+          </li>
+        ))}
+      </ul>
+      {layers.map((i) => (
+        <Alert key={i.key} tone="warn">{t("backups.layerWarn", { service: i.service })}</Alert>
+      ))}
+      {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
+    </div>
+  );
+}
 
 function ScheduleForm({ appId, initial, timezone, onSaved }: { appId: number; initial: Schedule; timezone: string; onSaved: () => void }) {
   const { t, errorMessage } = useI18n();
@@ -55,7 +92,7 @@ function ScheduleForm({ appId, initial, timezone, onSaved }: { appId: number; in
   );
 }
 
-/** Backups of the app's volumes: on demand, on a schedule, restore, download. */
+/** Backups of everything the app writes: on demand, on a schedule, restore, download. */
 export function BackupsCard({ appId, onJob }: { appId: number; onJob: (id: number) => void }) {
   const { t, lang, errorMessage } = useI18n();
   const qc = useQueryClient();
@@ -88,11 +125,12 @@ export function BackupsCard({ appId, onJob }: { appId: number; onJob: (id: numbe
       {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
       {data && (
         <div className="grid gap-4">
-          {data.volumes.length === 0 ? (
+          {data.items.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("backups.nothing")}</p>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">{t("backups.help", { volumes: data.volumes.join(", ") })}</p>
+              <p className="text-sm text-muted-foreground">{t("backups.help")}</p>
+              <Content appId={appId} items={data.items} onSaved={refresh} />
               <ScheduleForm key={JSON.stringify(data.schedule)} appId={appId} initial={data.schedule} timezone={data.timezone} onSaved={refresh} />
               <Button className="justify-self-start" loading={act.isPending} disabled={act.isPending} onClick={() => act.mutate(() => api<JobRef>(`/apps/${appId}/backups`, { method: "POST" }))}>
                 <Archive /> {t("backups.now")}

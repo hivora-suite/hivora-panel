@@ -7,6 +7,7 @@ without touching the other modules.
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator, AsyncIterator
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from hivora.core.errors import HivoraError, NotFoundError
@@ -142,6 +143,25 @@ class DockerGateway(ABC):
     @abstractmethod
     async def image_platforms(self, ref: str) -> list[str] | None:
         """Architectures the registry offers for ``ref`` (e.g. ``["amd64"]``), None if unknown."""
+
+    # --- backups: any mount or file of a container, stopped or not ----------
+    @abstractmethod
+    async def changes(self, container_id: str) -> list[tuple[str, int]]:
+        """Paths changed in the container's own layer: (path, kind), 0 changed, 1 added,
+        2 deleted."""
+
+    @abstractmethod
+    async def get_archive(self, container_id: str, path: str, dest: Path) -> int:
+        """Write ``path`` of the container (its volumes included) to ``dest`` as a tar.gz,
+        owners kept; returns its size."""
+
+    @abstractmethod
+    async def put_archive(self, container_id: str, directory: str, src: Path) -> None:
+        """Extract the tar(.gz) ``src`` into ``directory`` of the container, owners kept."""
+
+    @abstractmethod
+    async def remove_volume(self, name: str) -> bool:
+        """Delete a Docker volume; False when there was none."""
 
     def self_docker(self) -> "SelfDocker | None":
         """The Docker calls of the self-update (Hivora's own container), None without them."""

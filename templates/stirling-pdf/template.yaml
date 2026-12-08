@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: stirling-pdf
   name: Stirling PDF
-  version: 1.0.0
+  version: 1.0.1
   category: productivity
   tags: [pdf, documents, ocr]
   icon: { url: "https://raw.githubusercontent.com/Stirling-Tools/Stirling-PDF/main/docs/stirling.png" }
@@ -49,7 +49,7 @@ services:
       - { container: 8080, host: "{{ form.web_port }}", purpose: web, exposure: lan }
     volumes:
       - { name: configs, target: /configs, backup: true }
-      - { name: tessdata, target: /usr/share/tessdata }
+      - { name: tessdata, target: /usr/share/tessdata, backup: false }
 access:
   web: "http://{{ host.lan_ip }}:{{ form.web_port }}"
 backup:

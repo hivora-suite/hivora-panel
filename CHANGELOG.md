@@ -6,6 +6,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+### Ajouté
+
+- **Hivora addons** : nouveau groupe du menu, dans sa propre couleur, pour installer les outils de la suite Hivora depuis le panel et les ouvrir. Premier addon : **Hivora Project** (gestion de projet).
+
+### Corrigé
+
+- **Sauvegardes des applications** : elles contiennent désormais tout ce que l'application écrit, tel que Docker le monte : dossiers où qu'ils soient, volumes Docker nommés ou anonymes, fichiers écrits dans le conteneur hors de tout volume. Avant, seuls les dossiers marqués par le modèle étaient copiés, sans prévenir : une app « Mon compose » avec un volume Docker, ou un dossier monté plus profond, se restaurait sans ses données. Une base Postgres, MySQL ou MariaDB qui reste allumée pendant la sauvegarde est exportée plutôt que copiée. La restauration recrée les conteneurs et volumes avant d'y remettre les données. La carte **Sauvegardes** liste ce qui sera sauvegardé, élément par élément ; caches et médias sont exclus par défaut. Les anciennes sauvegardes se restaurent toujours.
+
+### Modifié
+
+- Le lien **Tableau de bord** est mis en avant en haut du menu.
+- « Mon compose » apparaît de nouveau dans le menu Applications sans passer en mode avancé (administrateurs).
+
 ## [0.6.0] - 2026-12-01
 
 ### Ajouté

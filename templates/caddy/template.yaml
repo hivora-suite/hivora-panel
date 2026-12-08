@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: caddy
   name: Proxy HTTPS (Caddy)
-  version: 1.0.0
+  version: 1.0.1
   category: network
   tags: [proxy, https, domain, certificate, letsencrypt]
   icon: { url: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/caddy.svg" }
@@ -55,9 +55,9 @@ services:
           }
           import /etc/caddy/hivora/*.caddy
     volumes:
-      - { name: conf, target: /etc/caddy/hivora }
+      - { name: conf, target: /etc/caddy/hivora, backup: false }
       - { name: data, target: /data, backup: true }
-      - { name: config, target: /config }
+      - { name: config, target: /config, backup: false }
 proxy:
   provider: caddy
   volume: conf

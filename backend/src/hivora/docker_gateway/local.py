@@ -1,11 +1,13 @@
 """DockerGateway over the local Engine API socket, via aiodocker."""
 
 import asyncio
+import gzip
 import hashlib
 import json
 import re
 from collections.abc import AsyncGenerator, AsyncIterator
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import aiodocker
@@ -22,6 +24,7 @@ from hivora.docker_gateway.models import (
     ContainerState,
     DockerEvent,
     Health,
+    Mount,
     NetworkInfo,
     PublishedPort,
     StatsSample,
@@ -97,7 +100,16 @@ def container_from_summary(raw: dict[str, Any]) -> ContainerInfo:
         ports=ports,
         networks=tuple(nets),
         ips=_ips(nets),
+        mounts=_mounts(raw),
     )
+
+
+def _mounts(raw: dict[str, Any]) -> tuple[Mount, ...]:
+    return tuple(
+        Mount(kind=m.get("Type", ""), target=m.get("Destination", ""), source=m.get("Source", ""),
+              name=m.get("Name", ""), rw=bool(m.get("RW", True)))
+        for m in raw.get("Mounts") or []
+    )  # fmt: skip
 
 
 def container_from_inspect(raw: dict[str, Any]) -> ContainerInfo:
@@ -131,6 +143,7 @@ def container_from_inspect(raw: dict[str, Any]) -> ContainerInfo:
         ports=tuple(ports),
         networks=tuple(nets),
         ips=_ips(nets),
+        mounts=_mounts(raw),
     )
 
 
@@ -371,6 +384,54 @@ class LocalDockerGateway(DockerGateway):
                         yield event_from_raw(json.loads(line))
         except (OSError, aiohttp.ClientError) as exc:
             raise DockerUnavailableError(str(exc)) from exc
+
+    async def changes(self, container_id: str) -> list[tuple[str, int]]:
+        raw = await self._get_json(f"containers/{container_id}/changes")
+        return [(c["Path"], int(c["Kind"])) for c in raw or []]
+
+    async def get_archive(self, container_id: str, path: str, dest: Path) -> int:
+        """Streamed to disk (never held in memory), gzipped on the way."""
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            url = f"containers/{container_id}/archive"
+            async with self._docker._query(url, params={"path": path}, timeout=None) as response:
+                with gzip.open(dest, "wb", compresslevel=6) as out:
+                    async for chunk in response.content.iter_chunked(1 << 16):
+                        await asyncio.to_thread(out.write, chunk)
+        except aiodocker.DockerError as exc:
+            if exc.status == 404:
+                raise ContainerNotFoundError(f"{container_id}:{path}") from exc
+            raise
+        except (OSError, aiohttp.ClientError) as exc:
+            raise DockerUnavailableError(str(exc)) from exc
+        return (await asyncio.to_thread(dest.stat)).st_size
+
+    async def put_archive(self, container_id: str, directory: str, src: Path) -> None:
+        # Without copyUIDGID, Docker keeps the owners written in the archive.
+        try:
+            with src.open("rb") as body:
+                async with self._docker._query(
+                    f"containers/{container_id}/archive", method="PUT",
+                    params={"path": directory}, data=body,
+                    headers={"Content-Type": "application/x-tar"}, timeout=None,
+                ):  # fmt: skip
+                    pass
+        except aiodocker.DockerError as exc:
+            if exc.status == 404:
+                raise ContainerNotFoundError(f"{container_id}:{directory}") from exc
+            raise
+        except (OSError, aiohttp.ClientError) as exc:
+            raise DockerUnavailableError(str(exc)) from exc
+
+    async def remove_volume(self, name: str) -> bool:
+        try:
+            async with self._docker._query(f"volumes/{name}", method="DELETE"):
+                pass
+        except aiodocker.DockerError as exc:
+            if exc.status == 404:
+                return False
+            raise
+        return True
 
     async def stats_once(self, container_id: str) -> StatsSample:
         raw = await self._get_json(f"containers/{container_id}/stats", {"stream": "false"})

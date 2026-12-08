@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 COMPOSE_FILE = "compose.yaml"
 ENV_FILE = ".env"
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
+_SERVICE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}$")  # compose's service names
 
 ProgressCallback = Callable[[ProgressEvent], Awaitable[None]]
 
@@ -176,10 +177,19 @@ class ComposeRunner:
         on_progress: ProgressCallback | None = None,
         redact: Iterable[str] = (),
         wait: bool = True,
+        services: Iterable[str] = (),
     ) -> ComposeResult:
-        """``wait`` blocks until services are running/healthy (fails if one exits)."""
-        args = ["up", "--detach", "--remove-orphans"] + (["--wait"] if wait else [])
+        """``wait`` blocks until services are running/healthy (fails if one exits);
+        ``services``: only these (and what they depend on)."""
+        args = ["up", "--detach"] + (["--wait"] if wait else [])
+        if bad := [s for s in services if not _SERVICE.match(s)]:
+            raise ValidationError("invalid service name", services=bad)
+        args += [*services] if services else ["--remove-orphans"]
         return await self._checked(slug, args, on_progress, redact)
+
+    async def create(self, slug: str) -> ComposeResult:
+        """Create the containers (and volumes) without starting them."""
+        return await self._checked(slug, ["create", "--remove-orphans"], None, ())
 
     async def pull(
         self,

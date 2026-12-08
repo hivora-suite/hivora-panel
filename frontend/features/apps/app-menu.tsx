@@ -89,13 +89,13 @@ export function AppMenu({ app, running, onJob, onRemoving }: {
     ),
   };
   const current = entries.find((e) => e.key === section);
-  // Hover (and keyboard focus): the row lifts out of the list, its icon fills with color and
+  // Hover (and keyboard focus): the row stays put (moving it under the cursor made it flicker), its icon fills with color and
   // tilts on a spring, a chevron slides in at the end; a press sinks it back.
   const item = cn(
     "group/item relative gap-3 overflow-hidden rounded-lg px-2.5 py-2 text-sm",
-    "transition-[background-color,translate,scale,box-shadow] duration-300 ease-(--ease-spring)",
-    "hover:translate-x-1 hover:bg-muted/70 hover:shadow-sm focus-visible:translate-x-1 focus-visible:bg-muted/70",
-    "active:scale-[0.97] active:duration-100 motion-reduce:transition-colors motion-reduce:hover:translate-x-0",
+    "transition-[background-color,scale,box-shadow] duration-300 ease-(--ease-spring)",
+    "hover:bg-muted/70 hover:shadow-sm focus-visible:bg-muted/70",
+    "active:scale-[0.97] active:duration-100 motion-reduce:transition-colors",
   );
   const iconBox = (Icon: LucideIcon, danger = false) => (
     <span

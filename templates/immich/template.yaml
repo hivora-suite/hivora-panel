@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: immich
   name: Immich
-  version: 1.0.0
+  version: 1.0.1
   category: media
   tags: [photos, videos, backup, google-photos]
   icon: { url: "https://raw.githubusercontent.com/immich-app/immich/main/design/immich-logo.svg" }
@@ -58,7 +58,7 @@ services:
     tag: "v3.2.2@sha256:60dfcf266a9ef3b7376f5678e8c980d4fb61db5fc48c078fe8a326ab1535d60d"
     env: *immich
     volumes:
-      - { name: model-cache, target: /cache }
+      - { name: model-cache, target: /cache, backup: false }
   redis:
     role: cache
     image: docker.io/valkey/valkey

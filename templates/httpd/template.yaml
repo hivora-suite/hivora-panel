@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: httpd
   name: Apache HTTP Server
-  version: 1.1.1
+  version: 1.1.2
   category: services
   tags: [web, server, static, apache]
   icon: { url: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/apache.svg" }
@@ -85,7 +85,7 @@ services:
     volumes:
       - { name: htdocs, target: /usr/local/apache2/htdocs, backup: true }
       - { name: sites, target: /usr/local/apache2/sites, backup: true }
-      - { name: conf, target: /usr/local/apache2/conf/hivora.d }
+      - { name: conf, target: /usr/local/apache2/conf/hivora.d, backup: false }
 access:
   web: "http://{{ host.lan_ip }}:{{ form.web_port }}"
 backup:

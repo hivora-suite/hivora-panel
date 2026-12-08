@@ -783,6 +783,13 @@
             "title": "Backups",
             "type": "array"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
           "next_run_at": {
             "anyOf": [
               {
@@ -801,20 +808,13 @@
           "timezone": {
             "title": "Timezone",
             "type": "string"
-          },
-          "volumes": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Volumes",
-            "type": "array"
           }
         },
         "required": [
           "schedule",
           "next_run_at",
           "timezone",
-          "volumes",
+          "items",
           "backups"
         ],
         "title": "BackupsOut",
@@ -3084,6 +3084,71 @@
           "detected_public_ip"
         ],
         "title": "IntegrationsOut",
+        "type": "object"
+      },
+      "ItemOut": {
+        "description": "Something a backup holds, read from the app's containers as Docker runs them.",
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "enum": [
+                  "postgres",
+                  "mysql"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "included": {
+            "title": "Included",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bind",
+              "volume",
+              "layer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "service",
+          "kind",
+          "path",
+          "source",
+          "included",
+          "default",
+          "engine"
+        ],
+        "title": "ItemOut",
         "type": "object"
       },
       "JailIn": {
@@ -8577,7 +8642,7 @@
   },
   "info": {
     "title": "Hivora",
-    "version": "0.6.0-rc.1"
+    "version": "0.6.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9623,6 +9688,67 @@
           }
         },
         "summary": "Backup Now",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/backups/content": {
+      "put": {
+        "description": "Keep (true) or leave out (false) items of the app's backups, by key.",
+        "operationId": "set_content_api_v1_apps__app_id__backups_content_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "title": "App Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ItemOut"
+                  },
+                  "title": "Response Set Content Api V1 Apps  App Id  Backups Content Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Content",
         "tags": [
           "backups"
         ]

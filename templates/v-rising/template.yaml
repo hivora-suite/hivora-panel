@@ -3,7 +3,7 @@ kind: Template
 metadata:
   slug: v-rising
   name: V Rising
-  version: 1.0.0
+  version: 1.0.1
   category: games
   tags: [vrising, steam, survival, vampires]
   icon: { steam_appid: 1604030 }
@@ -59,7 +59,7 @@ services:
       - { container: 9876, protocol: udp, purpose: game, exposure: public }
       - { container: 9877, protocol: udp, purpose: query, exposure: public }
     volumes:
-      - { name: server, target: /mnt/vrising/server }
+      - { name: server, target: /mnt/vrising/server, backup: false }
       - { name: data, target: /mnt/vrising/persistentdata, backup: true }
     stop_grace_period: 60s
 access:

@@ -1,0 +1,60 @@
+apiVersion: hivora/v1
+kind: Template
+metadata:
+  slug: hivora-project
+  name: Hivora Project
+  version: 0.1.1
+  category: hivora-addon
+  tags: [hivora, projets, kanban, planning]
+  icon: { url: "https://raw.githubusercontent.com/hivora-suite/hivora-project/main/frontend/app/icon.svg" }
+  description:
+    fr: Gestion de projet de la suite Hivora pour les équipes auto-hébergées. Projets, Kanban, planning, commentaires, membres et rôles.
+    en: Project management from the Hivora suite for self-hosted teams. Projects, Kanban, planning, comments, members and roles.
+  links:
+    site: https://github.com/hivora-suite/hivora-project
+  maintainer: hivora
+  verified: true
+  license: AGPL-3.0
+  source: https://github.com/hivora-suite/hivora-project
+requirements:
+  arch: [amd64, arm64]
+  memory: { min: 64Mi, recommended: 128Mi }
+  disk: { min: 200Mi }
+form:
+  basic:
+    - id: admin_password
+      group: { fr: Accès, en: Access }
+      label: { fr: Mot de passe initial du compte admin, en: Initial admin password }
+      type: secret
+      generate: { length: 20 }
+      help: { fr: À changer à la première connexion (compte « admin »)., en: To change at first sign-in (account "admin"). }
+  advanced:
+    - id: web_port
+      group: { fr: Avancé, en: Advanced }
+      label: { fr: Port web, en: Web port }
+      type: port
+      default: 8090
+services:
+  app:
+    role: main
+    # ponytail: dev registry until the first GHCR release of hivora-project; then
+    # ghcr.io/hivora-suite/hivora-project with the digest published in that release.
+    image: localhost:5000/hivora-project
+    tag: "dev@sha256:03936dbe3b32eddb6bfcb40b499a91da8ad7e3b6eceab0ffd0528a2d75027ec9"
+    env:
+      TZ: "{{ host.timezone }}"
+      HIVORA_PROJECT_ACCESS: lan
+      HIVORA_PROJECT_INITIAL_ADMIN_PASSWORD: "{{ secret.admin_password }}"
+    ports:
+      - { container: 8080, host: "{{ form.web_port }}", purpose: web, exposure: lan }
+    volumes:
+      - { name: data, target: /opt/hivora-project/data, backup: true }
+access:
+  web: "http://{{ host.lan_ip }}:{{ form.web_port }}"
+backup:
+  volumes: [data]
+update:
+  strategy: manual
+defaults:
+  zone: administration
+  restart: unless-stopped

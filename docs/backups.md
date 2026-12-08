@@ -24,6 +24,37 @@ selon un horaire, avec une rétention. Les archives sont écrites dans
 `/opt/hivora/data/backups/<application>/` ; elles se restaurent ou se téléchargent depuis la
 même carte.
 
+### Ce qu'une sauvegarde contient
+
+Hivora lit ce que Docker monte réellement dans chaque conteneur de l'application, quelle que
+soit sa forme (application du catalogue, conteneur personnalisé, « Mon compose ») :
+
+- les **dossiers** montés (`/srv/hivora/<application>/…`, ou à côté du fichier compose) ;
+- les **volumes Docker**, nommés ou anonymes ;
+- les **fichiers écrits dans le conteneur lui-même**, hors de tout volume. Ils sont
+  sauvegardés, mais Docker les perd à chaque mise à jour de l'application : la carte le
+  signale, déclarez un volume pour les garder.
+
+La carte liste ces éléments, chacun avec un interrupteur. Sont exclus par défaut les caches,
+les médias et les fichiers de jeu retéléchargeables (le modèle les marque `backup: false`),
+ainsi que la configuration qu'Hivora réécrit lui-même (sites d'un serveur web, routes du
+proxy). Les montages en lecture seule et ceux de l'hôte (`/etc/localtime`, socket Docker)
+ne sont jamais sauvegardés.
+
+### Bases de données
+
+Par défaut, l'application est arrêtée le temps de la copie : les fichiers sont alors
+cohérents. Si vous décochez « Arrêter l'app pendant la sauvegarde », les bases Postgres,
+MySQL et MariaDB sont **exportées** (`pg_dumpall`, `mysqldump` / `mariadb-dump`) au lieu
+d'être copiées ; à la restauration, la base repart vide puis l'export y est rechargé.
+
+### Restaurer
+
+La restauration supprime les conteneurs de l'application et ses volumes Docker, les recrée
+vides, y remet les données de l'archive (propriétaires conservés), recharge les exports de
+base, puis relance l'application si elle tournait. Les anciennes sauvegardes (fichiers
+`.tar.gz`) se restaurent toujours comme avant.
+
 ## Tout, pour reconstruire ailleurs
 
 Copiez ces deux dossiers (Hivora et les applications arrêtés, ou depuis un instantané du

@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import sqlite3
 import tarfile
@@ -11,8 +12,9 @@ import pytest
 from helpers import API, admin, code, wait_job
 
 from hivora.backups.models import BackupSchedule
-from hivora.backups.service import InvalidBackupError, archive, extract
+from hivora.backups.service import ENGINES, InvalidBackupError, engine, extract, layer_paths
 from hivora.core.schedule import next_run
+from hivora.docker_gateway import ContainerInfo, ContainerState, Mount
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -32,7 +34,15 @@ def test_next_run_in_local_time() -> None:
     assert next_run(daily, winter, PARIS) == datetime(2026, 11, 3, 3, 0, tzinfo=UTC)
 
 
-def test_archive_round_trip_keeps_owners_and_refuses_strangers(tmp_path: Path) -> None:
+def _legacy(dest: Path, volumes: dict[str, Path]) -> None:
+    """A backup as made before format 2: a tar.gz of the template's volume folders."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(dest, "w:gz") as tar:
+        for name, path in volumes.items():
+            tar.add(path, arcname=name)
+
+
+def test_legacy_backups_still_extract_and_refuse_strangers(tmp_path: Path) -> None:
     base = tmp_path / "srv" / "cube"
     data = base / "data"
     (data / "world").mkdir(parents=True)
@@ -40,7 +50,7 @@ def test_archive_round_trip_keeps_owners_and_refuses_strangers(tmp_path: Path) -
     if os.getuid() == 0:
         os.chown(data / "world" / "level.dat", 1000, 1000)
     dest = tmp_path / "backups" / "cube.tar.gz"
-    assert archive({"data": data}, dest) > 0
+    _legacy(dest, {"data": data})
 
     (data / "world" / "level.dat").write_bytes(b"v2")
     (data / "new.txt").write_text("created after the backup")
@@ -62,31 +72,112 @@ def test_archive_round_trip_keeps_owners_and_refuses_strangers(tmp_path: Path) -
         extract(dest, base, {"other": data})
 
 
-def test_backup_restore_schedule_and_retention(client: Any) -> None:
+def test_engines_and_files_written_outside_volumes() -> None:
+    assert engine("postgres:17-alpine") == "postgres"
+    assert engine("docker.io/tensorchord/pgvecto-rs:pg16@sha256:ab") == "postgres"
+    assert engine("mariadb:11") == engine("mysql:8") == "mysql"
+    assert engine("phpmyadmin:5") is None and engine("vaultwarden/server:1") is None
+    changes = [("/etc", 0), ("/etc/app.conf", 1), ("/opt/plugins", 1), ("/opt/plugins/a", 1),
+               ("/data", 1), ("/var/log/app.log", 1), ("/tmp/x", 1), ("/usr/bin/tool", 0),
+               ("/usr", 0), ("/usr/bin", 0), ("/srv", 0), ("/srv/data", 1)]  # fmt: skip
+    # Mounts (and the folders above them) are not the layer's; logs and /tmp neither.
+    assert layer_paths(changes, ["/data", "/srv/data"]) == [
+        "/etc/app.conf", "/opt/plugins", "/usr/bin/tool",
+    ]  # fmt: skip
+
+
+def _containers(rt: Any, slug: str, *, db: bool = False) -> dict[str, Path]:
+    """The app's containers in the fake Docker; each one's file system is a folder."""
+    gw = rt.apps.gateway
+    root = rt.settings.volumes_root / slug  # so that the bind /data is the app's data folder
+    labels = {"com.docker.compose.project": slug, "io.hivora.app": slug}
+    gw.put(ContainerInfo(
+        id="web", name=f"{slug}-server-1", image="vaultwarden/server:1",
+        state=ContainerState.RUNNING,
+        labels={**labels, "com.docker.compose.service": "server"},
+        mounts=(Mount("bind", "/data", str(root / "data")),
+                Mount("volume", "/cache", "/var/lib/docker/volumes/x", f"{slug}_cache"),
+                Mount("bind", "/etc/localtime", "/etc/localtime", rw=False)),
+    ))  # fmt: skip
+    gw.roots["web"] = root
+    gw.layer_changes["web"] = [("/etc", 0), ("/etc/app.conf", 1)]
+    roots = {"web": root}
+    if db:
+        gw.put(ContainerInfo(
+            id="db", name=f"{slug}-db-1", image="postgres:17", state=ContainerState.RUNNING,
+            labels={**labels, "com.docker.compose.service": "db"},
+            mounts=(Mount("volume", "/var/lib/postgresql/data", "", f"{slug}_db"),),
+        ))  # fmt: skip
+        gw.roots["db"] = roots["db"] = rt.settings.data_dir / "fake-db"
+    return roots
+
+
+def _manifest(path: Path) -> dict[str, Any]:
+    with tarfile.open(path) as tar:
+        member = tar.extractfile("manifest.json")
+        assert member is not None
+        return dict(json.load(member))
+
+
+def test_backup_holds_every_mount_and_the_layer_and_restores_them(client: Any) -> None:
     admin(client)
     body = {"template": "vaultwarden", "name": "Coffre", "inputs": {"web_port": 8090}}
     deployed = client.post(f"{API}/apps", json=body).json()
     assert wait_job(client, deployed["job"]["id"])["status"] == "succeeded"
     app_id = deployed["app"]["id"]
     rt = client.app.state.runtime
-    data = rt.settings.volumes_root / "coffre" / "data"
-    data.mkdir(parents=True, exist_ok=True)
-    (data / "db.sqlite3").write_text("first")
 
-    overview = client.get(f"{API}/apps/{app_id}/backups").json()
-    assert overview["volumes"] == ["data"] and overview["backups"] == []
-    assert overview["schedule"]["enabled"] is False
+    # No container yet: nothing Docker shows, nothing to back up.
+    assert client.get(f"{API}/apps/{app_id}/backups").json()["items"] == []
+    refused = client.post(f"{API}/apps/{app_id}/backups")
+    assert refused.status_code == 409 and code(refused) == "nothing_to_back_up"
+
+    root = _containers(rt, "coffre")["web"]
+    (root / "data").mkdir(parents=True, exist_ok=True)
+    (root / "data" / "db.sqlite3").write_text("first")
+    (root / "cache").mkdir(parents=True, exist_ok=True)
+    (root / "cache" / "index").write_text("named volume")  # out of Hivora's own folders
+    (root / "etc").mkdir(exist_ok=True)
+    (root / "etc" / "app.conf").write_text("written in the container")
+
+    items = client.get(f"{API}/apps/{app_id}/backups").json()["items"]
+    assert [(i["key"], i["kind"], i["included"]) for i in items] == [
+        ("server:/data", "bind", True), ("server:/cache", "volume", True),
+        ("server:layer", "layer", True),
+    ]  # fmt: skip
     job = client.post(f"{API}/apps/{app_id}/backups").json()
     assert job["kind"] == "backup" and wait_job(client, job["id"])["status"] == "succeeded"
     [first] = client.get(f"{API}/apps/{app_id}/backups").json()["backups"]
     assert first["status"] == "ok" and first["size"] > 0 and not first["scheduled"]
     download = client.get(f"{API}/apps/{app_id}/backups/{first['id']}/download")
-    assert download.status_code == 200 and download.content[:2] == b"\x1f\x8b"  # gzip
+    assert download.status_code == 200 and download.headers["content-type"] == "application/x-tar"
+    path = rt.backups.root / "coffre" / first["name"]
+    assert [(i["kind"], i["path"]) for i in _manifest(path)["items"]] == [
+        ("bind", "/data"), ("volume", "/cache"), ("layer", "/etc/app.conf"),
+    ]  # fmt: skip
 
-    (data / "db.sqlite3").write_text("changed")
+    (root / "data" / "db.sqlite3").write_text("changed")
+    (root / "data" / "new.txt").write_text("created after the backup")
+    (root / "cache" / "index").write_text("changed")
+    (root / "etc" / "app.conf").write_text("changed")
     job = client.post(f"{API}/apps/{app_id}/backups/{first['id']}/restore").json()
     assert wait_job(client, job["id"])["status"] == "succeeded"
-    assert (data / "db.sqlite3").read_text() == "first"
+    assert (root / "data" / "db.sqlite3").read_text() == "first"
+    assert not (root / "data" / "new.txt").exists()  # the bind folder was emptied first
+    assert (root / "cache" / "index").read_text() == "named volume"
+    assert rt.apps.gateway.removed_volumes == ["coffre_cache"]  # recreated empty by compose
+    assert (root / "etc" / "app.conf").read_text() == "written in the container"
+
+    # A cache left out by hand stays out; an unknown key is refused.
+    put = client.put(f"{API}/apps/{app_id}/backups/content", json={"server:/cache": False})
+    assert [i["included"] for i in put.json()] == [True, False, True]
+    bad = client.put(f"{API}/apps/{app_id}/backups/content", json={"server:/nope": False})
+    assert bad.status_code == 422
+    job = client.post(f"{API}/apps/{app_id}/backups").json()
+    assert wait_job(client, job["id"])["status"] == "succeeded"
+    newest = client.get(f"{API}/apps/{app_id}/backups").json()["backups"][0]
+    kept = _manifest(rt.backups.root / "coffre" / newest["name"])["items"]
+    assert "/cache" not in [i["path"] for i in kept]
 
     schedule = {"enabled": True, "frequency": "daily", "hour": 4, "minute": 0, "keep": 1}
     assert client.put(f"{API}/apps/{app_id}/backups/schedule", json=schedule).status_code == 200
@@ -98,11 +189,79 @@ def test_backup_restore_schedule_and_retention(client: Any) -> None:
         pending = [j for j in client.get(f"{API}/jobs").json() if j["kind"] == "backup"]
         wait_job(client, pending[0]["id"])
     rows = client.get(f"{API}/apps/{app_id}/backups").json()["backups"]
-    assert [b["scheduled"] for b in rows].count(True) == 1 and len(rows) == 2
+    assert [b["scheduled"] for b in rows].count(True) == 1 and len(rows) == 3
 
     assert client.delete(f"{API}/apps/{app_id}/backups/{first['id']}").status_code == 204
     gone = client.get(f"{API}/apps/{app_id}/backups/{first['id']}/download")
     assert gone.status_code == 404 and code(gone) == "backup_not_found"
+
+
+def test_a_running_database_is_dumped_and_loaded_back(client: Any) -> None:
+    admin(client)
+    body = {"template": "vaultwarden", "name": "Coffre", "inputs": {"web_port": 8092}}
+    deployed = client.post(f"{API}/apps", json=body).json()
+    assert wait_job(client, deployed["job"]["id"])["status"] == "succeeded"
+    app_id = deployed["app"]["id"]
+    rt = client.app.state.runtime
+    roots = _containers(rt, "coffre", db=True)
+    for folder in ("data", "cache", "etc"):
+        (roots["web"] / folder).mkdir(parents=True, exist_ok=True)
+    (roots["web"] / "etc" / "app.conf").write_text("x")
+    (roots["db"] / "tmp").mkdir(parents=True)
+    (roots["db"] / "tmp" / "hivora-dump.sql").write_text("CREATE TABLE t ();")  # pg_dumpall's
+    gw = rt.apps.gateway
+    db = next(i for i in client.get(f"{API}/apps/{app_id}/backups").json()["items"]
+              if i["service"] == "db")  # fmt: skip
+    assert db["engine"] == "postgres"
+
+    schedule = {"enabled": False, "stop": False}  # the app keeps running
+    assert client.put(f"{API}/apps/{app_id}/backups/schedule", json=schedule).status_code == 200
+    job = client.post(f"{API}/apps/{app_id}/backups").json()
+    assert wait_job(client, job["id"])["status"] == "succeeded"
+    assert ENGINES["postgres"]["dump"] in gw.exec_calls
+    [made] = client.get(f"{API}/apps/{app_id}/backups").json()["backups"]
+    items = _manifest(rt.backups.root / "coffre" / made["name"])["items"]
+    assert [(i["service"], i["kind"], bool(i["part"])) for i in items][:2] == [
+        ("db", "dump", True), ("db", "volume", False),  # its files: emptied, not copied
+    ]  # fmt: skip
+
+    (roots["db"] / "tmp" / "hivora-dump.sql").unlink()
+    job = client.post(f"{API}/apps/{app_id}/backups/{made['id']}/restore").json()
+    assert wait_job(client, job["id"])["status"] == "succeeded"
+    assert "coffre_db" in gw.removed_volumes
+    assert ENGINES["postgres"]["ready"] in gw.exec_calls
+    assert ENGINES["postgres"]["load"] in gw.exec_calls
+    assert (roots["db"] / "tmp" / "hivora-dump.sql").read_text() == "CREATE TABLE t ();"
+
+
+def test_backups_made_before_restore_their_volumes(client: Any) -> None:
+    from hivora.backups.models import Backup
+
+    admin(client)
+    body = {"template": "vaultwarden", "name": "Coffre", "inputs": {"web_port": 8093}}
+    deployed = client.post(f"{API}/apps", json=body).json()
+    assert wait_job(client, deployed["job"]["id"])["status"] == "succeeded"
+    app_id = deployed["app"]["id"]
+    rt = client.app.state.runtime
+    data = rt.settings.volumes_root / "coffre" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "db.sqlite3").write_text("old format")
+    old = rt.backups.root / "coffre" / "coffre-20261101-040000.tar.gz"
+    _legacy(old, {"data": data})
+    (data / "db.sqlite3").write_text("changed")
+
+    async def insert() -> int:
+        async with rt.sessions() as session, session.begin():
+            row = Backup(app_id=app_id, created_at=datetime(2026, 11, 1, 4, tzinfo=UTC),
+                         status="ok", size=1, path=str(old))  # fmt: skip
+            session.add(row)
+            await session.flush()
+            return row.id
+
+    backup_id = client.portal.call(insert)
+    job = client.post(f"{API}/apps/{app_id}/backups/{backup_id}/restore").json()
+    assert wait_job(client, job["id"])["status"] == "succeeded"
+    assert (data / "db.sqlite3").read_text() == "old format"
 
 
 def test_backups_overview_lists_newest_first_and_404s_unknown_apps(client: Any) -> None:
@@ -124,7 +283,7 @@ def test_backups_overview_lists_newest_first_and_404s_unknown_apps(client: Any) 
                                   "minute": 0, "weekday": 0, "every_hours": 6, "keep": 7,
                                   "stop": True},
                      "next_run_at": None, "timezone": rt.settings.timezone,
-                     "volumes": ["data"], "backups": []}  # fmt: skip
+                     "items": [], "backups": []}  # fmt: skip
 
     # Rows inserted out of time order: the list follows created_at, newest first.
     base = datetime(2026, 9, 1, 12, tzinfo=UTC)

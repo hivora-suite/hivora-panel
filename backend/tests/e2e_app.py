@@ -14,7 +14,13 @@ from fastapi import FastAPI
 
 from hivora.core.config import Settings
 from hivora.core.events import Event
-from hivora.docker_gateway import ContainerInfo, ContainerState, PublishedPort, StatsSample
+from hivora.docker_gateway import (
+    ContainerInfo,
+    ContainerState,
+    Mount,
+    PublishedPort,
+    StatsSample,
+)
 from hivora.docker_gateway.fake import FakeDockerGateway
 from hivora.hostfw.service import HOST
 from hivora.main import create_app
@@ -60,6 +66,19 @@ def fake_ip(gateway: FakeDockerGateway) -> None:
     gateway.exec_run = exec_run  # type: ignore[method-assign]
 
 
+def _binds(runtime: Runtime, slug: str) -> tuple[Mount, ...]:
+    """The app's folders as its container mounts them (what backups read)."""
+    import sqlite3
+
+    with sqlite3.connect(runtime.settings.db_path) as db:
+        rows = db.execute(
+            "SELECT v.source, v.target, v.read_only FROM volume_mount v JOIN service s"
+            " ON s.id = v.service_id JOIN application a ON a.id = s.app_id WHERE a.slug = ?",
+            (slug,),
+        ).fetchall()
+    return tuple(Mount("bind", target, source, rw=not ro) for source, target, ro in rows)
+
+
 def app() -> FastAPI:
     gateway = FakeDockerGateway()
     fake_ip(gateway)
@@ -80,8 +99,11 @@ def app() -> FastAPI:
             gateway.put(ContainerInfo(
                 id=f"ctr-{slug}", name=f"{slug}-server-1", image="fake",
                 state=ContainerState.RUNNING,
-                labels={"io.hivora.app": str(slug), "com.docker.compose.service": "server"},
+                labels={"io.hivora.app": str(slug), "com.docker.compose.service": "server",
+                        "com.docker.compose.project": str(slug)},
+                mounts=_binds(runtime, str(slug)),
             ), "start")  # fmt: skip
+            gateway.roots[f"ctr-{slug}"] = runtime.settings.data_dir / "fake-fs" / str(slug)
             gateway.stats[f"ctr-{slug}"] = StatsSample(25.0, 300 * 1024**2, 2 * 1024**3, 0, 0)
         elif topic == "app.removed" and f"ctr-{slug}" in gateway.containers:
             gateway.remove(f"ctr-{slug}")
